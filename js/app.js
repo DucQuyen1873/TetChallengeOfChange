@@ -287,38 +287,42 @@ function getOrInitWorkoutRecord(dateStr, plan) {
 }
 
 /**
- * Trả về cấu hình số set hiệu lực, chế độ nhập và khả năng thêm/bớt set của một bài tập
+ * Trả về cấu hình số set hiệu lực, mức tối thiểu theo giai đoạn và khả năng thêm/bớt set
  */
 function getExerciseRuntimeMeta(exercise, exState) {
   if (exercise.inputType === 'cardio_choice' && exercise.choices) {
     const choiceId = (exState && exState.cardioChoice) || exercise.choices[0].id;
     const choice = exercise.choices.find((c) => c.id === choiceId) || exercise.choices[0];
+    const minSets = choice.defaultSets || 1;
+    const customCount =
+      exState && Number.isInteger(exState.customSetCount) && exState.customSetCount >= minSets
+        ? exState.customSetCount
+        : minSets;
+    const targetSets = Math.max(minSets, customCount);
 
     if (choice.mode === 'single_duration') {
       return {
         choice,
         isSingleDuration: true,
+        isDurationSum: true,
         isRepsSum: false,
-        canEditSets: false,
-        targetSets: 1,
+        canEditSets: true,
+        minSets,
+        targetSets,
         restSec: 0,
         defaultLoad: choice.defaultLoad || 'Chạy bộ',
         technique: choice.technique,
       };
     }
 
-    const baseDefault = choice.defaultSets || 2;
-    const customCount =
-      exState && Number.isInteger(exState.customSetCount) && exState.customSetCount >= 1
-        ? exState.customSetCount
-        : baseDefault;
-
     return {
       choice,
       isSingleDuration: false,
+      isDurationSum: false,
       isRepsSum: true,
       canEditSets: true,
-      targetSets: customCount,
+      minSets,
+      targetSets,
       restSec: choice.restSec || exercise.restSec || 75,
       defaultLoad: choice.defaultLoad || 'Nhảy dây',
       technique: choice.technique,
@@ -329,8 +333,10 @@ function getExerciseRuntimeMeta(exercise, exState) {
     return {
       choice: null,
       isSingleDuration: true,
+      isDurationSum: false,
       isRepsSum: false,
       canEditSets: false,
+      minSets: 1,
       targetSets: 1,
       restSec: 0,
       defaultLoad: exercise.defaultLoad || '',
@@ -338,17 +344,21 @@ function getExerciseRuntimeMeta(exercise, exState) {
     };
   }
 
+  // Các bài theo lịch giai đoạn: KHÔNG được hạ thấp hơn số set tối thiểu của giai đoạn (minSets = exercise.effectiveSets), chỉ được tăng thêm
+  const minSets = exercise.effectiveSets;
   const customCount =
-    exState && Number.isInteger(exState.customSetCount) && exState.customSetCount >= 1
+    exState && Number.isInteger(exState.customSetCount) && exState.customSetCount >= minSets
       ? exState.customSetCount
-      : exercise.effectiveSets;
+      : minSets;
 
   return {
     choice: null,
     isSingleDuration: false,
+    isDurationSum: false,
     isRepsSum: false,
     canEditSets: true,
-    targetSets: customCount,
+    minSets,
+    targetSets: Math.max(minSets, customCount),
     restSec: exercise.restSec,
     defaultLoad: exercise.defaultLoad || '',
     technique: exercise.technique,
@@ -448,8 +458,14 @@ function findPreviousExerciseResult(exerciseId, beforeDateStr) {
     let summary = `${repsArr.join(', ')}${uniqueLoads.length ? ` · ${uniqueLoads.join(' / ')}` : ''}`;
     if (exerciseId === 'cardio-interval') {
       if (exState.cardioChoice === 'run-walk') {
-        const mins = activeSets[0] && activeSets[0].reps ? `${activeSets[0].reps} phút` : 'Hoàn thành';
-        summary = `Chạy bộ: ${mins}${uniqueLoads.length ? ` · ${uniqueLoads.join(' / ')}` : ''}`;
+        const totalMins = calcTotalReps(activeSets, activeSets.length);
+        const minsLabel =
+          activeSets.length > 1 && totalMins > 0
+            ? `${repsArr.join(' + ')} = ${totalMins} phút`
+            : totalMins > 0
+              ? `${totalMins} phút`
+              : 'Hoàn thành';
+        summary = `Chạy bộ: ${minsLabel}${uniqueLoads.length ? ` · ${uniqueLoads.join(' / ')}` : ''}`;
       } else {
         const total = calcTotalReps(activeSets, activeSets.length);
         summary = `Nhảy dây: ${repsArr.join(', ')}${total > 0 ? ` (Tổng ${total} reps)` : ''}`;
@@ -1069,6 +1085,7 @@ function renderExerciseCard(dateStr, plan, workoutRec, ex) {
   exState.completed = isCompleted;
 
   const totalJumpReps = meta.isRepsSum ? calcTotalReps(activeSets, targetSets) : 0;
+  const totalRunMins = meta.isDurationSum ? calcTotalReps(activeSets, targetSets) : 0;
 
   const reachedMax = hasReachedMaxRepsAllSets(ex, exState);
   const overloadText =
@@ -1080,7 +1097,7 @@ function renderExerciseCard(dateStr, plan, workoutRec, ex) {
   const statusBadges = [];
   if (ex.inputType === 'cardio_choice') {
     if (meta.isSingleDuration) {
-      statusBadges.push(`<span class="badge badge-accent">Tính theo thời gian (phút)</span>`);
+      statusBadges.push(`<span class="badge badge-accent">${targetSets > 1 ? `${targetSets} set · ` : ''}Tính thời gian (phút)</span>`);
     } else {
       statusBadges.push(`<span class="badge badge-accent">${targetSets} set · Đếm reps</span>`);
     }
@@ -1090,8 +1107,11 @@ function renderExerciseCard(dateStr, plan, workoutRec, ex) {
         ? formatRepsTarget({ ...ex, effectiveSets: targetSets })
         : formatRepsTarget(ex);
     statusBadges.push(`<span class="badge badge-accent">${esc(targetBadgeText)}</span>`);
-    if (ex.setsAdjusted && targetSets === ex.effectiveSets) {
-      statusBadges.push(`<span class="badge badge-gold">${ex.baseSets}→${ex.effectiveSets} set</span>`);
+    if (ex.setsAdjusted) {
+      statusBadges.push(`<span class="badge badge-gold">Giai đoạn: ${ex.baseSets}→${ex.effectiveSets} set</span>`);
+    }
+    if (targetSets > meta.minSets) {
+      statusBadges.push(`<span class="badge badge-blue">+${targetSets - meta.minSets} set thêm</span>`);
     }
   }
   if (!meta.isSingleDuration && effectiveRestSec > 0) {
@@ -1138,7 +1158,7 @@ function renderExerciseCard(dateStr, plan, workoutRec, ex) {
       </div>
     `;
   } else {
-    const col1Label = meta.isSingleDuration ? 'Xong' : 'Set';
+    const col1Label = meta.isSingleDuration && targetSets === 1 ? 'Xong' : 'Set';
     const col2Label = meta.isSingleDuration
       ? 'Thời gian (phút)'
       : meta.isRepsSum
@@ -1173,7 +1193,14 @@ function renderExerciseCard(dateStr, plan, workoutRec, ex) {
              <strong id="jumpTotalVal-${esc(ex.id)}" style="font-size:16px;font-variant-numeric:tabular-nums;color:${isCompleted ? 'var(--green)' : 'var(--text-primary)'};">${totalJumpReps} reps</strong>
            </div>
          </div>`
-      : '';
+      : meta.isDurationSum && targetSets > 1
+        ? `<div class="banner ${isCompleted ? 'banner-success' : 'banner-info'}" id="runTotalBox-${esc(ex.id)}" style="padding:8px 11px;">
+             <div class="banner-body" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+               <span style="font-weight:750;font-size:12.5px;">${isCompleted ? `Hoàn thành ${targetSets}/${targetSets} set — Tổng thời gian chạy` : `Tổng thời gian chạy (${doneCount}/${targetSets} set)`}</span>
+               <strong id="runTotalVal-${esc(ex.id)}" style="font-size:16px;font-variant-numeric:tabular-nums;color:${isCompleted ? 'var(--green)' : 'var(--text-primary)'};">${totalRunMins} phút</strong>
+             </div>
+           </div>`
+        : '';
 
     bodyHtml = `
       ${reachedMax ? `<div class="overload-hint">${overloadText}</div>` : ''}
@@ -1191,7 +1218,7 @@ function renderExerciseCard(dateStr, plan, workoutRec, ex) {
               <button type="button" class="set-check-btn ${s.done ? 'checked' : ''}"
                 data-action="toggle-set" data-ex="${esc(ex.id)}" data-set="${idx}"
                 aria-label="Hoàn thành set ${idx + 1}">
-                ${s.done ? '✓' : meta.isSingleDuration ? '•' : idx + 1}
+                ${s.done ? '✓' : meta.isSingleDuration && targetSets === 1 ? '•' : idx + 1}
               </button>
               <input type="text" inputmode="decimal" class="field-input"
                 data-field="reps" data-ex="${esc(ex.id)}" data-set="${idx}"
@@ -1232,7 +1259,7 @@ function renderExerciseCard(dateStr, plan, workoutRec, ex) {
         <div class="ex-footer-group">
           ${
             !exState.painSkipped && meta.canEditSets
-              ? `<button type="button" class="btn btn-sm btn-secondary" data-action="remove-set" data-ex="${esc(ex.id)}" ${targetSets <= 1 ? 'disabled style="opacity:0.45;"' : ''}>− Bớt set</button>
+              ? `<button type="button" class="btn btn-sm btn-secondary" data-action="remove-set" data-ex="${esc(ex.id)}" ${targetSets <= meta.minSets ? `disabled style="opacity:0.42;" title="Tối thiểu ${meta.minSets} set theo giai đoạn"` : ''}>− Bớt set</button>
                  <button type="button" class="btn btn-sm btn-secondary" data-action="add-set" data-ex="${esc(ex.id)}">+ Thêm set</button>`
               : `<div class="small-muted">${exState.painSkipped ? 'Không tính thất bại' : isCompleted ? 'Đã xong' : 'Chưa tích'}</div>`
           }
@@ -1280,13 +1307,18 @@ function bindTodayEvents(container, dateStr, plan) {
       if (!ex || !exState || !exState.sets[setIdx]) return;
       exState.sets[setIdx][field] = inp.value;
 
-      // Cập nhật trực tiếp tổng reps nhảy dây ngay khi đang gõ
+      // Cập nhật trực tiếp tổng reps nhảy dây / tổng phút chạy ngay khi đang gõ
       if (field === 'reps') {
         const meta = getExerciseRuntimeMeta(ex, exState);
         if (meta.isRepsSum) {
           const totalEl = container.querySelector(`#jumpTotalVal-${exId}`);
           if (totalEl) {
             totalEl.textContent = `${calcTotalReps(exState.sets, meta.targetSets)} reps`;
+          }
+        } else if (meta.isDurationSum) {
+          const runEl = container.querySelector(`#runTotalVal-${exId}`);
+          if (runEl) {
+            runEl.textContent = `${calcTotalReps(exState.sets, meta.targetSets)} phút`;
           }
         }
       }
@@ -1422,10 +1454,10 @@ function bindTodayEvents(container, dateStr, plan) {
       const exState = workoutRec.exercises[exId];
       if (!ex || !exState) return;
       const meta = getExerciseRuntimeMeta(ex, exState);
-      if (!meta.canEditSets || meta.targetSets <= 1) return;
+      if (!meta.canEditSets || meta.targetSets <= meta.minSets) return;
 
-      const nextCount = meta.targetSets - 1;
-      exState.customSetCount = nextCount;
+      const nextCount = Math.max(meta.minSets, meta.targetSets - 1);
+      exState.customSetCount = nextCount === meta.minSets ? null : nextCount;
       exState.sets = exState.sets.slice(0, nextCount);
       const doneCount = exState.sets.filter((s) => s.done).length;
       exState.completed = doneCount >= nextCount && nextCount > 0;
