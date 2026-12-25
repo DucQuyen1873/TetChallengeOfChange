@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#C92A2A" id="metaThemeColor" />
+  <meta name="description" content="Ứng dụng PWA theo dõi tập luyện cá nhân đếm ngược đến Mùng 1 Tết Đinh Mùi 06/02/2027." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Tập Tết 2027" />
+  <title>Tập Đến Tết Đinh Mùi 2027</title>
+
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sticky Top Header -->
+    <header class="top-bar">
+      <div class="top-bar-left">
+        <span class="app-logo" aria-hidden="true">🏮</span>
+        <div>
+          <h1 class="app-title">Tập Tết 2027</h1>
+          <div class="app-subtitle" id="headerDateLabel">Đang tải...</div>
+        </div>
+      </div>
+      <div class="top-bar-actions">
+        <button type="button" class="icon-btn" id="btnQuickTheme" title="Đổi giao diện Sáng / Tối" aria-label="Đổi giao diện Sáng / Tối">
+          <span id="themeIcon">🌗</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Views -->
+    <main class="main-content" id="mainContent">
+      <section class="view-panel" id="view-today"></section>
+      <section class="view-panel hidden" id="view-media"></section>
+      <section class="view-panel hidden" id="view-progress"></section>
+      <section class="view-panel hidden" id="view-schedule"></section>
+      <section class="view-panel hidden" id="view-settings"></section>
+    </main>
+
+    <!-- Floating Rest / Warm-up Timer Bar -->
+    <div class="timer-bar hidden" id="timerBar" role="status" aria-live="polite">
+      <div class="timer-progress-track">
+        <div class="timer-progress-fill" id="timerProgressFill"></div>
+      </div>
+      <div class="timer-bar-inner">
+        <div class="timer-meta">
+          <span class="timer-badge" id="timerModeBadge">NGHỈ</span>
+          <span class="timer-label" id="timerLabel">Push-up</span>
+        </div>
+        <div class="timer-clock" id="timerClock">2:30</div>
+        <div class="timer-controls">
+          <button type="button" class="timer-btn" id="btnTimerMinus" aria-label="Giảm 15 giây">-15s</button>
+          <button type="button" class="timer-btn" id="btnTimerPlus" aria-label="Tăng 15 giây">+15s</button>
+          <button type="button" class="timer-btn" id="btnTimerPause" aria-label="Tạm dừng">⏸</button>
+          <button type="button" class="timer-btn timer-btn-close" id="btnTimerStop" aria-label="Bỏ qua giờ nghỉ">✕</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Mobile Navigation -->
+    <nav class="bottom-nav" aria-label="Điều hướng chính">
+      <button type="button" class="nav-btn active" data-tab="today">
+        <span class="nav-icon" aria-hidden="true">🔥</span>
+        <span class="nav-label">Hôm nay</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="media">
+        <span class="nav-icon" aria-hidden="true">🎞️</span>
+        <span class="nav-label">Thư viện</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="progress">
+        <span class="nav-icon" aria-hidden="true">📈</span>
+        <span class="nav-label">Tiến bộ</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="schedule">
+        <span class="nav-icon" aria-hidden="true">🗓️</span>
+        <span class="nav-label">Lịch</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="settings">
+        <span class="nav-icon" aria-hidden="true">⚙️</span>
+        <span class="nav-label">Cài đặt</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Reusable Modal Overlay -->
+  <div class="modal-backdrop hidden" id="modalBackdrop" role="dialog" aria-modal="true">
+    <div class="modal-sheet" id="modalSheet"></div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <!-- Hidden File Inputs for Camera / Gallery / ZIP Import -->
+  <input type="file" id="inputCameraPhoto" accept="image/*" capture="environment" class="sr-only" />
+  <input type="file" id="inputCameraVideo" accept="video/*" capture="environment" class="sr-only" />
+  <input type="file" id="inputPickMedia" accept="image/*,video/*" class="sr-only" />
+  <input type="file" id="inputAssessmentPhoto" accept="image/*" class="sr-only" />
+  <input type="file" id="inputAssessmentCamera" accept="image/*" capture="environment" class="sr-only" />
+  <input type="file" id="inputZipImport" accept=".zip,application/zip" class="sr-only" />
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
