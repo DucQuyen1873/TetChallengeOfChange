@@ -2,6 +2,7 @@ import {
   APP_CONFIG,
   PHASES,
   WARMUP_ROUTINE,
+  SESSION_MEDIA_CATEGORIES,
   WEEKLY_SCHEDULE,
   WEEKDAY_ORDER,
   getAllUniqueExercises,
@@ -365,10 +366,20 @@ function hasReachedMaxRepsAllSets(exercise, exState) {
   });
 }
 
-function getExerciseMedia(dateStr, exerciseId) {
-  return state.mediaList.filter(
-    (m) => m.kind === 'workout' && m.date === dateStr && m.exerciseId === exerciseId
-  );
+function getSessionMediaForDate(dateStr, categoryId = null) {
+  return state.mediaList.filter((m) => {
+    if (m.kind !== 'workout' || m.date !== dateStr) return false;
+    if (categoryId) return m.exerciseId === categoryId;
+    return true;
+  });
+}
+
+function getDefaultMediaCategoryForDay(plan, workoutRec) {
+  const cardioState = workoutRec && workoutRec.exercises && workoutRec.exercises['cardio-interval'];
+  if (cardioState && cardioState.cardioChoice === 'run-walk') return 'session-run';
+  if (cardioState && cardioState.cardioChoice === 'jump-rope') return 'session-jump-rope';
+  if (plan.dayCode === 'T4' || plan.dayCode === 'CN') return 'session-run';
+  return 'session-calis';
 }
 
 /**
@@ -833,6 +844,9 @@ function renderTodayView() {
     .map((ex) => renderExerciseCard(selDate, selPlan, selWorkoutRec, ex))
     .join('');
 
+  // 8. Thẻ Check-in Ảnh / Video cuối buổi (tách riêng 3 mục: Tập Calis, Chạy bộ, Nhảy dây)
+  const sessionMediaHtml = renderSessionMediaCard(selDate, selPlan, selWorkoutRec, selStats);
+
   container.innerHTML = `
     ${heroHtml}
     ${banners.join('')}
@@ -842,15 +856,84 @@ function renderTodayView() {
     ${sessionNotices.join('')}
     ${warmupHtml}
     ${exercisesHtml}
+    ${sessionMediaHtml}
   `;
 
   bindTodayEvents(container, selDate, selPlan);
 }
 
+function renderSessionMediaCard(dateStr, plan, workoutRec, dayStats) {
+  const isDayDone = dayStats.status === 'done';
+  const allDayMedia = getSessionMediaForDate(dateStr);
+  const mediaSkipped = Boolean(workoutRec.mediaSkipped);
+
+  let statusBadge = '';
+  if (allDayMedia.length > 0) {
+    statusBadge = `<span class="badge badge-green">✓ Đã lưu ${allDayMedia.length} media</span>`;
+  } else if (mediaSkipped) {
+    statusBadge = `<span class="badge badge-amber">⚠️ Thiếu media buổi tập</span>`;
+  } else if (isDayDone) {
+    statusBadge = `<span class="badge badge-accent">Chờ chụp kiểm tra</span>`;
+  } else {
+    statusBadge = `<span class="badge">${dayStats.handled}/${dayStats.total} bài xong</span>`;
+  }
+
+  const rowsHtml = SESSION_MEDIA_CATEGORIES.map((cat) => {
+    const items = getSessionMediaForDate(dateStr, cat.id);
+    return `
+      <div class="list-row" style="padding:10px 0;">
+        <div style="min-width:0;flex:1;">
+          <div style="font-weight:750;font-size:14px;">${cat.icon} ${esc(cat.name)}</div>
+          <div class="small-muted">${items.length > 0 ? `Đã lưu <strong>${items.length}</strong> ảnh/video hôm nay` : esc(cat.desc)}</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-shrink:0;">
+          ${
+            items.length > 0
+              ? `<button type="button" class="btn btn-sm btn-secondary" data-action="view-cat-media" data-cat="${esc(cat.id)}">🖼️ Xem</button>`
+              : ''
+          }
+          <button type="button" class="btn btn-sm ${isDayDone && items.length === 0 ? 'btn-primary' : 'btn-secondary'}" data-action="add-cat-media" data-cat="${esc(cat.id)}">
+            ${items.length > 0 ? '+ Thêm' : '📷 Chụp / Up'}
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  return `
+    <section class="card ${isDayDone ? 'is-completed' : ''}" id="sessionMediaCard" style="${isDayDone ? 'border-color:color-mix(in srgb, var(--green) 55%, var(--border));' : ''}">
+      <div class="card-header" style="margin-bottom:6px;">
+        <div>
+          <h3 class="card-title">${isDayDone ? '🎉 Check-in cuối buổi' : '📸 Check-in Ảnh / Video cuối buổi'}</h3>
+          <div class="small-muted">
+            ${
+              isDayDone
+                ? 'Đã hoàn thành xong tất cả bài & set hôm nay! Chọn mục phù hợp bên dưới để chụp/up kiểm tra:'
+                : 'Chỉ cần chụp 1 lần ở cuối buổi sau khi xong hết bài & set trong ngày (tách riêng Tập Calis, Chạy bộ, Nhảy dây).'
+            }
+          </div>
+        </div>
+        ${statusBadge}
+      </div>
+
+      <div>${rowsHtml}</div>
+
+      ${
+        isDayDone && allDayMedia.length === 0 && !mediaSkipped
+          ? `<div style="margin-top:8px;">
+               <button type="button" class="btn btn-outline-amber btn-sm btn-full" data-action="skip-day-media">
+                 Bỏ qua hôm nay (đánh dấu thiếu media)
+               </button>
+             </div>`
+          : ''
+      }
+    </section>
+  `;
+}
+
 function renderExerciseCard(dateStr, plan, workoutRec, ex) {
   const prevResult = findPreviousExerciseResult(ex.id, dateStr);
   const exState = getOrInitExerciseState(workoutRec, ex, prevResult);
-  const mediaItems = getExerciseMedia(dateStr, ex.id);
 
   // Nếu là bài Cardio có 2 lựa chọn (Nhảy dây / Chạy bộ)
   let activeChoice = null;
@@ -885,11 +968,6 @@ function renderExerciseCard(dateStr, plan, workoutRec, ex) {
     statusBadges.push(`<span class="badge badge-amber">🩺 Bỏ qua (Đau/khó chịu)</span>`);
   } else if (isCompleted) {
     statusBadges.push(`<span class="badge badge-green">✓ Hoàn thành</span>`);
-  }
-  if (exState.mediaSkipped && mediaItems.length === 0) {
-    statusBadges.push(`<span class="badge badge-amber">⚠️ Thiếu media</span>`);
-  } else if (mediaItems.length > 0) {
-    statusBadges.push(`<span class="badge badge-blue">📷 ${mediaItems.length} media</span>`);
   }
 
   // Choice toggle cho Cardio Thứ 6
@@ -997,15 +1075,8 @@ function renderExerciseCard(dateStr, plan, workoutRec, ex) {
       ${bodyHtml}
 
       <div class="ex-footer">
-        <div class="ex-footer-group">
-          ${
-            mediaItems.length > 0
-              ? `<button type="button" class="btn btn-sm btn-secondary" data-action="view-ex-media" data-ex="${esc(ex.id)}">🖼️ Xem (${mediaItems.length})</button>
-                 <button type="button" class="btn btn-sm btn-secondary" data-action="add-ex-media" data-ex="${esc(ex.id)}">+ Thêm</button>`
-              : `<button type="button" class="btn btn-sm ${exState.mediaSkipped ? 'btn-outline-amber' : 'btn-secondary'}" data-action="add-ex-media" data-ex="${esc(ex.id)}">
-                  ${exState.mediaSkipped ? '⚠️ Thiếu media · Bổ sung' : '📷 Ảnh / Video'}
-                 </button>`
-          }
+        <div class="small-muted">
+          ${exState.painSkipped ? 'Không tính là thất bại' : isCompleted ? 'Đã hoàn thành đủ set ✓' : `Tiến độ: ${doneCount}/${ex.effectiveSets} set`}
         </div>
         <div class="ex-footer-group">
           ${
@@ -1136,7 +1207,7 @@ function bindTodayEvents(container, dateStr, plan) {
       const exState = workoutRec.exercises[exId];
       if (!ex || !exState || !exState.sets[setIdx]) return;
 
-      const wasCompleted = exState.completed;
+      const wasDayDone = getDayCompletionStats(dateStr).status === 'done';
       const nowDone = !exState.sets[setIdx].done;
       exState.sets[setIdx].done = nowDone;
       exState.sets[setIdx].completedAt = nowDone ? Date.now() : null;
@@ -1153,44 +1224,53 @@ function bindTodayEvents(container, dateStr, plan) {
 
       await saveWorkoutNow(dateStr);
 
-      // Tự đếm giờ nghỉ sau mỗi set vừa tick xong
-      if (nowDone && ex.inputType !== 'duration') {
+      const isNowDayDone = getDayCompletionStats(dateStr).status === 'done';
+
+      // Tự đếm giờ nghỉ sau mỗi set vừa tick xong (trừ khi đã xong toàn bộ buổi tập)
+      if (nowDone && ex.inputType !== 'duration' && !isNowDayDone) {
         let restSec = ex.restSec;
         if (ex.inputType === 'cardio_choice' && ex.choices) {
           const ch = ex.choices.find((c) => c.id === exState.cardioChoice) || ex.choices[0];
           restSec = ch.restSec || ex.restSec;
         }
         timer.start(restSec, `${ex.name} (Set ${setIdx + 1}/${ex.effectiveSets})`, 'rest');
+      } else if (isNowDayDone) {
+        timer.stop(true);
       }
 
       renderTodayView();
 
-      // Khi vừa hoàn thành đủ tất cả set của bài -> hỏi chụp ảnh / quay video
-      if (nowDone && !wasCompleted && isNowCompleted) {
-        const existingMedia = getExerciseMedia(dateStr, ex.id);
-        if (existingMedia.length === 0 && !exState.mediaSkipped) {
-          openPostExerciseMediaModal(dateStr, ex, exState);
+      // Chỉ bật cửa sổ chụp ảnh / quay video KHI ĐÃ HOÀN THÀNH HẾT TẤT CẢ BÀI & SET CỦA NGÀY
+      if (nowDone && !wasDayDone && isNowDayDone) {
+        const existingDayMedia = getSessionMediaForDate(dateStr);
+        if (existingDayMedia.length === 0 && !workoutRec.mediaSkipped) {
+          const defaultCat = getDefaultMediaCategoryForDay(plan, workoutRec);
+          openEndOfSessionMediaModal(dateStr, plan, defaultCat);
+        } else {
+          showToast('🎉 Đã hoàn thành toàn bộ buổi tập hôm nay!', 'success', 4000);
         }
       }
       return;
     }
 
-    if (action === 'add-ex-media') {
-      const exId = btn.dataset.ex;
-      const ex = plan.exercises.find((e) => e.id === exId);
-      const exState = workoutRec.exercises[exId];
-      if (ex && exState) {
-        openPostExerciseMediaModal(dateStr, ex, exState);
+    if (action === 'add-cat-media') {
+      openEndOfSessionMediaModal(dateStr, plan, btn.dataset.cat);
+      return;
+    }
+
+    if (action === 'view-cat-media') {
+      const items = getSessionMediaForDate(dateStr, btn.dataset.cat);
+      if (items.length > 0) {
+        openMediaLightbox(items[0].id);
       }
       return;
     }
 
-    if (action === 'view-ex-media') {
-      const exId = btn.dataset.ex;
-      const items = getExerciseMedia(dateStr, exId);
-      if (items.length > 0) {
-        openMediaLightbox(items[0].id);
-      }
+    if (action === 'skip-day-media') {
+      workoutRec.mediaSkipped = true;
+      await saveWorkoutNow(dateStr);
+      showToast('Đã đánh dấu thiếu media buổi tập hôm nay. Bạn có thể bổ sung sau.', 'warn');
+      renderTodayView();
       return;
     }
 
@@ -1262,47 +1342,68 @@ function openPainSkipModal(dateStr, exercise) {
     const note = document.getElementById('inputPainNote').value.trim();
     const plan = getWorkoutPlanForDate(dateStr);
     const rec = getOrInitWorkoutRecord(dateStr, plan);
+    const wasDayDone = getDayCompletionStats(dateStr).status === 'done';
     const exState = getOrInitExerciseState(rec, exercise, null);
     exState.painSkipped = true;
     exState.painNote = note;
     exState.completed = false;
     await saveWorkoutNow(dateStr);
+    const isNowDayDone = getDayCompletionStats(dateStr).status === 'done';
     closeModal();
     showToast(`Đã bỏ qua an toàn: ${exercise.name}`, 'warn');
     renderTodayView();
+
+    if (!wasDayDone && isNowDayDone) {
+      const existingDayMedia = getSessionMediaForDate(dateStr);
+      if (existingDayMedia.length === 0 && !rec.mediaSkipped) {
+        openEndOfSessionMediaModal(dateStr, plan, getDefaultMediaCategoryForDay(plan, rec));
+      }
+    }
   };
 }
 
-function buildExerciseMetaSummary(exState) {
-  if (!exState || !exState.sets) return '';
-  const doneSets = exState.sets.filter((s) => s.done || s.reps);
-  if (!doneSets.length) return '';
-  const reps = doneSets.map((s) => s.reps || '✓').join(', ');
-  const loads = Array.from(new Set(doneSets.map((s) => (s.load || '').trim()).filter(Boolean)));
-  return `${reps}${loads.length ? ` · ${loads.join(' / ')}` : ''}`;
-}
+function openEndOfSessionMediaModal(dateStr, plan, initialCategoryId = 'session-calis') {
+  let selectedCatId = SESSION_MEDIA_CATEGORIES.some((c) => c.id === initialCategoryId)
+    ? initialCategoryId
+    : SESSION_MEDIA_CATEGORIES[0].id;
 
-function openPostExerciseMediaModal(dateStr, exercise, exState) {
-  state.pendingMediaContext = {
-    dateStr,
-    exerciseId: exercise.id,
-    exerciseName: exercise.name,
-    metaSummary: buildExerciseMetaSummary(exState),
+  const dayStats = getDayCompletionStats(dateStr);
+  const metaSummary = `${plan.dayCode} – ${plan.title} · ${dayStats.handled}/${dayStats.total} bài`;
+
+  const syncPendingContext = () => {
+    const cat = SESSION_MEDIA_CATEGORIES.find((c) => c.id === selectedCatId) || SESSION_MEDIA_CATEGORIES[0];
+    state.pendingMediaContext = {
+      dateStr,
+      exerciseId: cat.id,
+      exerciseName: cat.name,
+      metaSummary,
+    };
   };
+
+  syncPendingContext();
 
   openModal(`
     <div class="modal-header">
-      <h3 class="modal-title">🎉 Hoàn thành: ${esc(exercise.name)}</h3>
+      <h3 class="modal-title">🎉 Check-in cuối buổi (${formatShortVN(dateStr)})</h3>
       <button type="button" class="modal-close-btn" id="btnCloseModal">✕</button>
     </div>
     <p class="muted" style="margin:0;">
-      Chụp 1 ảnh hoặc quay video kiểm tra form ngay sau khi tập xong. Ảnh sẽ tự động nén nhẹ; <strong>khuyên quay video dưới ${APP_CONFIG.videoMaxRecommendedSec} giây</strong> để tiết kiệm bộ nhớ.
+      Chọn mục bạn muốn chụp ảnh / quay video kiểm tra (ảnh tự nén nhẹ, <strong>khuyên video dưới ${APP_CONFIG.videoMaxRecommendedSec} giây</strong>):
     </p>
+    <div class="segmented" id="mediaCatSelector">
+      ${SESSION_MEDIA_CATEGORIES.map(
+        (cat) => `
+          <button type="button" class="seg-btn ${cat.id === selectedCatId ? 'active' : ''}" data-pick-cat="${esc(cat.id)}">
+            ${cat.icon} ${esc(cat.name)}
+          </button>
+        `
+      ).join('')}
+    </div>
     <div style="display:flex;flex-direction:column;gap:9px;">
       <button type="button" class="btn btn-primary btn-full" id="btnCapturePhoto">📸 Chụp ảnh ngay</button>
       <button type="button" class="btn btn-primary btn-full" style="background:var(--blue);" id="btnCaptureVideo">🎥 Quay video (&lt; 15 giây)</button>
       <button type="button" class="btn btn-secondary btn-full" id="btnPickGallery">🖼️ Chọn ảnh / video từ máy</button>
-      <button type="button" class="btn btn-outline-amber btn-full" id="btnSkipMedia">Bỏ qua (đánh dấu thiếu media)</button>
+      <button type="button" class="btn btn-outline-amber btn-full" id="btnSkipMedia">Bỏ qua buổi hôm nay (đánh dấu thiếu media)</button>
     </div>
     <div class="small-muted" style="text-align:center;">
       Dung lượng media đang dùng: <strong>${formatBytes(state.storageStats ? state.storageStats.mediaBytes : 0)}</strong>
@@ -1310,18 +1411,26 @@ function openPostExerciseMediaModal(dateStr, exercise, exState) {
   `);
 
   document.getElementById('btnCloseModal').onclick = closeModal;
+  document.querySelectorAll('#mediaCatSelector [data-pick-cat]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      selectedCatId = btn.dataset.pickCat;
+      document.querySelectorAll('#mediaCatSelector [data-pick-cat]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.pickCat === selectedCatId);
+      });
+      syncPendingContext();
+    });
+  });
+
   document.getElementById('btnCapturePhoto').onclick = () => document.getElementById('inputCameraPhoto').click();
   document.getElementById('btnCaptureVideo').onclick = () => document.getElementById('inputCameraVideo').click();
   document.getElementById('btnPickGallery').onclick = () => document.getElementById('inputPickMedia').click();
 
   document.getElementById('btnSkipMedia').onclick = async () => {
-    const plan = getWorkoutPlanForDate(dateStr);
     const rec = getOrInitWorkoutRecord(dateStr, plan);
-    const es = getOrInitExerciseState(rec, exercise, null);
-    es.mediaSkipped = true;
+    rec.mediaSkipped = true;
     await saveWorkoutNow(dateStr);
     closeModal();
-    showToast(`Đã đánh dấu thiếu media cho ${exercise.name}. Bạn có thể bổ sung sau.`, 'warn');
+    showToast('Đã đánh dấu thiếu media buổi tập hôm nay. Bạn có thể bổ sung ở cuối trang.', 'warn');
     renderTodayView();
   };
 }
@@ -1392,10 +1501,13 @@ async function handleWorkoutMediaFileSelected(file) {
     state.mediaList.unshift(record);
     state.mediaById.set(record.id, record);
 
-    // Gỡ cờ thiếu media trên bài tập tương ứng
+    // Gỡ cờ thiếu media trên buổi tập của ngày đó
     const wRec = state.workoutsByDate.get(ctx.dateStr);
-    if (wRec && wRec.exercises && wRec.exercises[ctx.exerciseId]) {
-      wRec.exercises[ctx.exerciseId].mediaSkipped = false;
+    if (wRec) {
+      wRec.mediaSkipped = false;
+      if (wRec.exercises && wRec.exercises[ctx.exerciseId]) {
+        wRec.exercises[ctx.exerciseId].mediaSkipped = false;
+      }
       await saveWorkoutNow(ctx.dateStr);
     }
 
@@ -1416,7 +1528,10 @@ function renderMediaView() {
   const stats = state.storageStats || { mediaBytes: 0, imageCount: 0, videoCount: 0, persisted: false };
 
   const uniqueDates = Array.from(new Set(state.mediaList.map((m) => m.date))).sort().reverse();
-  const uniqueExercises = getAllUniqueExercises();
+  const sessionCatIds = new Set(SESSION_MEDIA_CATEGORIES.map((c) => c.id));
+  const legacyExercises = getAllUniqueExercises().filter(
+    (e) => !sessionCatIds.has(e.id) && state.mediaList.some((m) => m.exerciseId === e.id)
+  );
 
   // Áp dụng bộ lọc
   const filtered = state.mediaList.filter((item) => {
@@ -1520,10 +1635,13 @@ function renderMediaView() {
             .map((d) => `<option value="${d}" ${state.mediaFilters.date === d ? 'selected' : ''}>${formatDateVN(d)}</option>`)
             .join('')}
         </select>
-        <select class="field-select" id="filterMediaExercise" aria-label="Lọc theo bài tập">
-          <option value="all">Tất cả bài tập</option>
+        <select class="field-select" id="filterMediaExercise" aria-label="Lọc theo phân loại">
+          <option value="all">Tất cả phân loại</option>
+          ${SESSION_MEDIA_CATEGORIES.map(
+            (cat) => `<option value="${esc(cat.id)}" ${state.mediaFilters.exerciseId === cat.id ? 'selected' : ''}>${cat.icon} ${esc(cat.name)}</option>`
+          ).join('')}
           <option value="assessment" ${state.mediaFilters.exerciseId === 'assessment' ? 'selected' : ''}>📋 Ảnh đánh giá tuần</option>
-          ${uniqueExercises
+          ${legacyExercises
             .map((e) => `<option value="${esc(e.id)}" ${state.mediaFilters.exerciseId === e.id ? 'selected' : ''}>${esc(e.name)}</option>`)
             .join('')}
         </select>

@@ -93,7 +93,7 @@ export function buildWorkoutIcs(timeStr = '17:30') {
 
     const exList = day.exercises.map((e) => `• ${e.name}`).join('\n');
     const extraNote = day.isStrength
-      ? 'Khởi động 5 phút. Dừng cách thất bại ~2 reps (RIR 2). Nhớ chụp ảnh/quay video sau mỗi bài!'
+      ? 'Khởi động 5 phút. Dừng cách thất bại ~2 reps (RIR 2). Xong buổi nhớ chụp ảnh/quay video check-in!'
       : dow === 0
         ? 'Buổi phục hồi + Đánh giá cuối tuần & sao lưu file ZIP!'
         : 'Buổi phục hồi / cardio nhẹ nhàng. Không dồn bù nếu lỡ buổi trước.';

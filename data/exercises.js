@@ -96,6 +96,30 @@ export const WARMUP_ROUTINE = {
 };
 
 /**
+ * 3 mục chụp ảnh / quay video check-in sau khi hoàn thành buổi tập trong ngày
+ */
+export const SESSION_MEDIA_CATEGORIES = [
+  {
+    id: 'session-calis',
+    name: 'Tập Calis',
+    icon: '💪',
+    desc: 'Ảnh / video kiểm tra sau khi xong các bài sức mạnh / calisthenics',
+  },
+  {
+    id: 'session-run',
+    name: 'Chạy bộ',
+    icon: '🏃',
+    desc: 'Ảnh / video chạy bộ hoặc đi bộ',
+  },
+  {
+    id: 'session-jump-rope',
+    name: 'Nhảy dây',
+    icon: '🪢',
+    desc: 'Ảnh / video nhảy dây cardio',
+  },
+];
+
+/**
  * Lịch tập 7 ngày trong tuần.
  * dayOfWeek theo chuẩn JS: 1 = T2, 2 = T3, 3 = T4, 4 = T5, 5 = T6, 6 = T7, 0 = CN.
  *
