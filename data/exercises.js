@@ -102,19 +102,19 @@ export const SESSION_MEDIA_CATEGORIES = [
   {
     id: 'session-calis',
     name: 'Tập Calis',
-    icon: '💪',
-    desc: 'Ảnh / video kiểm tra sau khi xong các bài sức mạnh / calisthenics',
+    icon: 'calis',
+    desc: 'Ảnh / video sau khi xong bài sức mạnh, calisthenics',
   },
   {
     id: 'session-run',
     name: 'Chạy bộ',
-    icon: '🏃',
+    icon: 'run',
     desc: 'Ảnh / video chạy bộ hoặc đi bộ',
   },
   {
     id: 'session-jump-rope',
     name: 'Nhảy dây',
-    icon: '🪢',
+    icon: 'jump',
     desc: 'Ảnh / video nhảy dây cardio',
   },
 ];

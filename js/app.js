@@ -143,6 +143,30 @@ function parseNumericVal(v) {
   return Number.isFinite(n) ? n : NaN;
 }
 
+const ICONS = {
+  sun: '<svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  moon: '<svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
+  autoTheme: '<svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor" opacity="0.25"/></svg>',
+  camera: '<svg class="ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>',
+  video: '<svg class="ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>',
+  image: '<svg class="ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>',
+  timer: '<svg class="ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9 2h6"/></svg>',
+  calis: '<svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5h11M6.5 17.5h11M4 10v4M20 10v4M7 8v8M17 8v8M7 12h10"/></svg>',
+  run: '<svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="4" r="2"/><path d="M9 11l3-3 3 2 3-1M12 8l-2 6 4 3-1 5M10 14l-4 3"/></svg>',
+  jump: '<svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17V7M19 17V7M5 9c0 8 14 8 14 0"/><circle cx="12" cy="6" r="2"/></svg>',
+  trash: '<svg class="ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>',
+  download: '<svg class="ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>',
+  upload: '<svg class="ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>',
+  compare: '<svg class="ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7" height="16" rx="1"/><rect x="14" y="4" width="7" height="16" rx="1"/></svg>',
+  calendar: '<svg class="ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
+  alert: '<svg class="ico" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>',
+  heroMotif: '<svg class="hero-motif" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 12h96v96H12zM28 28h64v64H28zM44 44h32v32H44zM60 12v16M60 92v16M12 60h16M92 60h16"/></svg>',
+};
+
+function getCatIconSvg(iconKey) {
+  return ICONS[iconKey] || ICONS.calis;
+}
+
 // ============================================================================
 // Timer Instance
 // ============================================================================
@@ -151,9 +175,9 @@ const timer = new WorkoutTimer(
   ({ mode, label }) => {
     renderTimerBar({ active: false });
     if (mode === 'warmup') {
-      showToast('Hết 5 phút khởi động! Bắt đầu buổi tập thôi nào 💪', 'success', 4500);
+      showToast('Hết 5 phút khởi động. Bắt đầu buổi tập.', 'success', 4000);
     } else {
-      showToast(`Hết giờ nghỉ (${label}) — vào set tiếp theo!`, 'success', 4000);
+      showToast(`Hết giờ nghỉ (${label}) — vào set tiếp theo.`, 'success', 3800);
     }
   }
 );
@@ -172,7 +196,7 @@ function renderTimerBar(tState) {
   document.getElementById('timerClock').textContent = formatSeconds(tState.remainingSec);
   const pct = tState.totalSec > 0 ? Math.max(0, Math.min(100, (tState.remainingSec / tState.totalSec) * 100)) : 0;
   document.getElementById('timerProgressFill').style.width = `${pct}%`;
-  document.getElementById('btnTimerPause').textContent = tState.paused ? '▶' : '⏸';
+  document.getElementById('btnTimerPause').textContent = tState.paused ? 'TIẾP' : 'II';
 }
 
 // ============================================================================
@@ -190,11 +214,11 @@ function applyTheme(mode) {
   document.documentElement.setAttribute('data-theme', effective);
   const meta = document.getElementById('metaThemeColor');
   if (meta) {
-    meta.setAttribute('content', effective === 'dark' ? '#0e1014' : '#C92A2A');
+    meta.setAttribute('content', effective === 'dark' ? '#0a0a0c' : '#141312');
   }
   const icon = document.getElementById('themeIcon');
   if (icon) {
-    icon.textContent = mode === 'auto' ? '🌗' : effective === 'dark' ? '🌙' : '☀️';
+    icon.innerHTML = mode === 'auto' ? ICONS.autoTheme : effective === 'dark' ? ICONS.moon : ICONS.sun;
   }
 }
 
@@ -504,7 +528,7 @@ function renderHeader() {
   const label = document.getElementById('headerDateLabel');
   if (!label) return;
   const daysLeft = getDaysUntilTet(state.today);
-  const tetHint = daysLeft > 0 ? `Còn ${daysLeft} ngày đến Tết` : 'Tết Đinh Mùi 2027 🧧';
+  const tetHint = daysLeft > 0 ? `Còn ${daysLeft} ngày` : 'Mùng 1 Tết Đinh Mùi';
   label.textContent = `${getDayNameVN(state.today)}, ${formatDateVN(state.today)} · ${tetHint}`;
 }
 
@@ -582,29 +606,30 @@ function renderTodayView() {
 
     heroHtml = `
       <div class="hero-card tet-mode">
+        ${ICONS.heroMotif}
         <div class="hero-top-row">
-          <span class="hero-pill">🧧 ${esc(APP_CONFIG.tetName)} · 06/02/2027</span>
-          <span class="hero-pill">✨ Tổng kết hành trình</span>
+          <span class="hero-pill hero-pill-red">${esc(APP_CONFIG.tetName)} · 06/02/2027</span>
+          <span class="hero-pill">Tổng kết hành trình</span>
         </div>
-        <h2 style="margin:12px 0 4px;font-size:23px;font-weight:900;color:#FFE082;">Chúc Mừng Năm Mới Đinh Mùi 2027!</h2>
-        <p style="margin:0;font-size:13.5px;opacity:0.95;">
-          Chúc bạn một năm mới sức khỏe dồi dào, thân thể dẻo dai và giữ vững thói quen rèn luyện bền bỉ đã xây dựng suốt chặng đường qua!
+        <h2 style="margin:14px 0 4px;font-size:21px;font-weight:900;letter-spacing:-0.01em;color:var(--gold-bright);">Chúc Mừng Năm Mới Đinh Mùi 2027</h2>
+        <p style="margin:0;font-size:13px;color:#c9c1b7;">
+          Khép lại chặng đường tập luyện trước Tết. Giữ vững kỷ luật và phong độ sang năm mới.
         </p>
 
         <div class="tet-summary-grid">
           <div class="tet-metric">
             <div class="tet-metric-val">${journey.completedSessions} buổi</div>
-            <div class="tet-metric-label">Hoàn thành trọn vẹn (${journey.totalDoneSets} set)</div>
+            <div class="tet-metric-label">Hoàn thành (${journey.totalDoneSets} set)</div>
           </div>
           <div class="tet-metric">
             <div class="tet-metric-val">${journey.mediaCount}</div>
-            <div class="tet-metric-label">Ảnh & video lưu giữ tiến bộ</div>
+            <div class="tet-metric-label">Ảnh & video đã lưu</div>
           </div>
           <div class="tet-metric">
             <div class="tet-metric-val">${
               lastA && Number.isFinite(lastA.pushupBestReps)
                 ? `${lastA.pushupBestReps} reps${pushDiff !== null ? ` (${pushDiff >= 0 ? '+' : ''}${pushDiff})` : ''}`
-                : 'Chưa đánh giá'
+                : '—'
             }</div>
             <div class="tet-metric-label">Push-up tốt nhất</div>
           </div>
@@ -619,17 +644,17 @@ function renderTodayView() {
             <div class="tet-metric-label">${
               chestDiff !== null
                 ? `Ngực ${chestDiff >= 0 ? '+' : ''}${chestDiff} cm`
-                : 'Đánh giá tuần đã ghi'
+                : 'Đánh giá tuần'
             }</div>
           </div>
         </div>
 
-        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-sm" style="background:#FFE082;color:#5C1400;" data-action="go-tab" data-tab="progress">
-            📊 Xem biểu đồ & So sánh Tuần 1
+        <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;position:relative;z-index:1;">
+          <button type="button" class="btn btn-sm btn-primary" data-action="go-tab" data-tab="progress">
+            Biểu đồ & So sánh Tuần 1
           </button>
-          <button type="button" class="btn btn-sm" style="background:rgba(255,255,255,0.2);color:#fff;" data-action="go-tab" data-tab="media">
-            🎞️ Xem lại Thư viện
+          <button type="button" class="btn btn-sm" style="background:rgba(255,255,255,0.1);color:#f4efe6;border-color:rgba(255,255,255,0.18);" data-action="go-tab" data-tab="media">
+            Xem Thư viện
           </button>
         </div>
       </div>
@@ -637,33 +662,34 @@ function renderTodayView() {
   } else {
     heroHtml = `
       <div class="hero-card">
+        ${ICONS.heroMotif}
         <div class="hero-top-row">
-          <span class="hero-pill">📅 ${esc(todayWeek.label)}</span>
-          <span class="hero-pill">🎯 ${esc(todayPhase.shortName)}</span>
+          <span class="hero-pill">${esc(todayWeek.label)}</span>
+          <span class="hero-pill hero-pill-red">${esc(todayPhase.shortName)}</span>
         </div>
 
         <div class="hero-countdown">
           <div class="hero-days-num">${daysLeft}</div>
           <div class="hero-days-text">
-            <span class="hero-days-unit">ngày còn lại</span>
-            <span class="hero-target">Đích: ${esc(APP_CONFIG.tetName)} (06/02/2027)</span>
+            <span class="hero-days-unit">Ngày đến Mùng 1 Tết</span>
+            <span class="hero-target">06/02/2027 · Tết Đinh Mùi</span>
           </div>
         </div>
 
         <div class="hero-phase-box">
-          <div class="hero-phase-title">${esc(todayPhase.name)} (${esc(todayPhase.dateLabel)})</div>
+          <div class="hero-phase-title">${esc(todayPhase.name)} · ${esc(todayPhase.dateLabel)}</div>
           <div class="hero-phase-desc">${esc(todayPhase.summary)}</div>
         </div>
 
         <div class="hero-stats-grid">
           <div class="hero-stat">
-            <div class="hero-stat-label">Bài hôm nay · ${esc(todayPlan.title)}</div>
-            <div class="hero-stat-val">${todayStats.percent}% <span style="font-size:12px;font-weight:600;opacity:0.85;">(${todayStats.handled}/${todayStats.total} bài)</span></div>
+            <div class="hero-stat-label">Hôm nay · ${esc(todayPlan.title)}</div>
+            <div class="hero-stat-val">${todayStats.percent}% <span class="hero-stat-sub">(${todayStats.handled}/${todayStats.total} bài)</span></div>
             <div class="progress-track"><div class="progress-fill" style="width:${todayStats.percent}%"></div></div>
           </div>
           <div class="hero-stat">
-            <div class="hero-stat-label">Hoàn thành lộ trình</div>
-            <div class="hero-stat-val">${journey.completionPct}% <span style="font-size:12px;font-weight:600;opacity:0.85;">(${journey.completedInProgram}/${journey.totalProgramDays} buổi)</span></div>
+            <div class="hero-stat-label">Lộ trình đến Tết</div>
+            <div class="hero-stat-val">${journey.completionPct}% <span class="hero-stat-sub">(${journey.completedInProgram}/${journey.totalProgramDays} buổi)</span></div>
             <div class="progress-track"><div class="progress-fill" style="width:${journey.completionPct}%"></div></div>
           </div>
         </div>
@@ -678,8 +704,8 @@ function renderTodayView() {
     banners.push(`
       <div class="banner banner-warn">
         <div class="banner-body">
-          <div class="banner-title">📦 Nhắc sao lưu hằng tuần</div>
-          <div>Đã hơn ${APP_CONFIG.backupReminderDays} ngày kể từ lần sao lưu gần nhất. Hãy xuất file ZIP để bảo vệ dữ liệu và ảnh/video!</div>
+          <div class="banner-title">Nhắc sao lưu hằng tuần</div>
+          <div>Đã hơn ${APP_CONFIG.backupReminderDays} ngày chưa xuất file ZIP dự phòng.</div>
         </div>
         <button type="button" class="btn btn-sm btn-primary" data-action="export-zip">Sao lưu</button>
       </div>
@@ -689,19 +715,19 @@ function renderTodayView() {
   if (isWeeklyAssessmentDay(todayStr) && !state.assessments.some((a) => a.date === todayStr)) {
     const title = todayStr === APP_CONFIG.tetDate
       ? 'Đánh giá tổng kết Mùng 1 Tết'
-      : 'Đến ngày đánh giá Chủ nhật';
+      : 'Đánh giá Chủ nhật';
     banners.push(`
       <div class="banner banner-accent">
         <div class="banner-body">
-          <div class="banner-title">📋 ${esc(title)}</div>
-          <div>Ghi reps, số đo vòng ngực/eo, cân nặng và chụp ảnh chính diện + nghiêng.</div>
+          <div class="banner-title">${esc(title)}</div>
+          <div>Ghi reps, vòng ngực/eo, cân nặng và ảnh chính diện + góc nghiêng.</div>
         </div>
         <button type="button" class="btn btn-sm btn-primary" data-action="open-assessment" data-date="${todayStr}">Ghi ngay</button>
       </div>
     `);
   }
 
-  // Kiểm tra bỏ lỡ hôm qua (trong giai đoạn tập chính thức) -> nhắc không dồn bù
+  // Kiểm tra bỏ lỡ hôm qua -> nhắc không dồn bù
   const yesterdayStr = addDays(todayStr, -1);
   if (
     selDate === todayStr &&
@@ -713,8 +739,8 @@ function renderTodayView() {
       banners.push(`
         <div class="banner banner-info">
           <div class="banner-body">
-            <div class="banner-title">🌿 Không dồn bù buổi đã lỡ</div>
-            <div>Hôm qua (${formatShortVN(yesterdayStr)}) chưa ghi nhận buổi tập. Nguyên tắc là <strong>bỏ lỡ thì không tập bù</strong> — cứ nhẹ nhàng tập trọn vẹn buổi hôm nay!</div>
+            <div class="banner-title">Không dồn bù buổi đã lỡ</div>
+            <div>Hôm qua (${formatShortVN(yesterdayStr)}) trống lịch — giữ nguyên kỷ luật, không tập bù, tập đúng bài hôm nay.</div>
           </div>
         </div>
       `);
@@ -727,8 +753,8 @@ function renderTodayView() {
     <div class="card" style="padding:11px 13px;">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
         <div>
-          <div style="font-weight:750;font-size:13.5px;">⚖️ Cân nặng hôm nay (${formatShortVN(todayStr)})</div>
-          <div class="small-muted">${todayWeight ? `Đã ghi: <strong>${todayWeight.weightKg} kg</strong> · Biểu đồ tính trung bình tuần` : 'Nhập hằng ngày để biểu đồ tính trung bình tuần'}</div>
+          <div style="font-weight:800;font-size:13px;letter-spacing:0.02em;text-transform:uppercase;">Cân nặng · ${formatShortVN(todayStr)}</div>
+          <div class="small-muted">${todayWeight ? `Đã ghi: <strong>${todayWeight.weightKg} kg</strong>` : 'Ghi hằng ngày để tính trung bình tuần'}</div>
         </div>
         <div class="quick-weight-row">
           <input type="number" step="0.1" min="20" max="250" inputmode="decimal"
@@ -795,8 +821,8 @@ function renderTodayView() {
     sessionNotices.push(`
       <div class="banner banner-warn">
         <div class="banner-body">
-          <div class="banner-title">⚠️ Lưu ý 2 tuần đầu (đến 10/01)</div>
-          <div>Không thêm bài <strong>diamond push-up</strong> trong 2 tuần đầu để bảo vệ khớp cổ tay và khuỷu tay.</div>
+          <div class="banner-title">2 tuần đầu (đến 10/01)</div>
+          <div>Chưa thêm <strong>diamond push-up</strong> để bảo vệ cổ tay và khuỷu tay.</div>
         </div>
       </div>
     `);
@@ -806,8 +832,8 @@ function renderTodayView() {
     sessionNotices.push(`
       <div class="banner banner-success">
         <div class="banner-body">
-          <div class="banner-title">💡 Nguyên tắc RIR ~2</div>
-          <div>Dừng mỗi set khi còn cách ngưỡng thất bại khoảng <strong>2 reps</strong> — giữ form thật chuẩn, tránh cố quá sức.</div>
+          <div class="banner-title">RIR ~2</div>
+          <div>Dừng mỗi set cách ngưỡng thất bại khoảng <strong>2 reps</strong>, ưu tiên form chắc.</div>
         </div>
       </div>
     `);
@@ -819,18 +845,18 @@ function renderTodayView() {
       <div class="card warmup-card">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
           <div>
-            <div style="font-weight:800;font-size:14.5px;">🔥 ${esc(WARMUP_ROUTINE.title)}</div>
-            <div class="small-muted">Bắt buộc trước buổi tập sức mạnh</div>
+            <div style="font-weight:850;font-size:14px;text-transform:uppercase;letter-spacing:0.02em;">${esc(WARMUP_ROUTINE.title)}</div>
+            <div class="small-muted">Trước buổi sức mạnh</div>
           </div>
           <div style="display:flex;gap:6px;align-items:center;">
-            <button type="button" class="btn btn-sm btn-secondary" data-action="start-warmup">⏱ Bấm 5:00</button>
-            <button type="button" class="btn btn-sm ${selWorkoutRec.warmupDone ? 'btn-outline-green' : 'btn-primary'}" data-action="toggle-warmup">
-              ${selWorkoutRec.warmupDone ? '✓ Đã khởi động' : 'Tick xong'}
+            <button type="button" class="btn btn-sm btn-secondary" data-action="start-warmup">${ICONS.timer} 5:00</button>
+            <button type="button" class="btn btn-sm ${selWorkoutRec.warmupDone ? 'btn-outline-green' : 'btn-dark'}" data-action="toggle-warmup">
+              ${selWorkoutRec.warmupDone ? 'Đã xong' : 'Tick xong'}
             </button>
           </div>
         </div>
         <details class="technique-details" style="margin-top:8px;">
-          <summary>Xem chi tiết 5 bước khởi động</summary>
+          <summary>5 bước khởi động</summary>
           <ul class="warmup-list">
             ${WARMUP_ROUTINE.items.map((item) => `<li>${esc(item)}</li>`).join('')}
           </ul>
@@ -869,31 +895,34 @@ function renderSessionMediaCard(dateStr, plan, workoutRec, dayStats) {
 
   let statusBadge = '';
   if (allDayMedia.length > 0) {
-    statusBadge = `<span class="badge badge-green">✓ Đã lưu ${allDayMedia.length} media</span>`;
+    statusBadge = `<span class="badge badge-green">Đã lưu ${allDayMedia.length}</span>`;
   } else if (mediaSkipped) {
-    statusBadge = `<span class="badge badge-amber">⚠️ Thiếu media buổi tập</span>`;
+    statusBadge = `<span class="badge badge-amber">Thiếu media</span>`;
   } else if (isDayDone) {
-    statusBadge = `<span class="badge badge-accent">Chờ chụp kiểm tra</span>`;
+    statusBadge = `<span class="badge badge-accent">Chờ check-in</span>`;
   } else {
-    statusBadge = `<span class="badge">${dayStats.handled}/${dayStats.total} bài xong</span>`;
+    statusBadge = `<span class="badge">${dayStats.handled}/${dayStats.total} bài</span>`;
   }
 
   const rowsHtml = SESSION_MEDIA_CATEGORIES.map((cat) => {
     const items = getSessionMediaForDate(dateStr, cat.id);
     return `
       <div class="list-row" style="padding:10px 0;">
-        <div style="min-width:0;flex:1;">
-          <div style="font-weight:750;font-size:14px;">${cat.icon} ${esc(cat.name)}</div>
-          <div class="small-muted">${items.length > 0 ? `Đã lưu <strong>${items.length}</strong> ảnh/video hôm nay` : esc(cat.desc)}</div>
+        <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
+          <span class="cat-icon-box ${items.length > 0 ? 'has-media' : ''}">${getCatIconSvg(cat.icon)}</span>
+          <div style="min-width:0;flex:1;">
+            <div style="font-weight:800;font-size:13.5px;">${esc(cat.name)}</div>
+            <div class="small-muted">${items.length > 0 ? `Đã lưu <strong>${items.length}</strong> mục hôm nay` : esc(cat.desc)}</div>
+          </div>
         </div>
         <div style="display:flex;gap:6px;flex-shrink:0;">
           ${
             items.length > 0
-              ? `<button type="button" class="btn btn-sm btn-secondary" data-action="view-cat-media" data-cat="${esc(cat.id)}">🖼️ Xem</button>`
+              ? `<button type="button" class="btn btn-sm btn-secondary" data-action="view-cat-media" data-cat="${esc(cat.id)}">Xem</button>`
               : ''
           }
           <button type="button" class="btn btn-sm ${isDayDone && items.length === 0 ? 'btn-primary' : 'btn-secondary'}" data-action="add-cat-media" data-cat="${esc(cat.id)}">
-            ${items.length > 0 ? '+ Thêm' : '📷 Chụp / Up'}
+            ${ICONS.camera} ${items.length > 0 ? 'Thêm' : 'Up'}
           </button>
         </div>
       </div>
@@ -901,15 +930,15 @@ function renderSessionMediaCard(dateStr, plan, workoutRec, dayStats) {
   }).join('');
 
   return `
-    <section class="card ${isDayDone ? 'is-completed' : ''}" id="sessionMediaCard" style="${isDayDone ? 'border-color:color-mix(in srgb, var(--green) 55%, var(--border));' : ''}">
+    <section class="card" id="sessionMediaCard" style="border-left:3px solid ${isDayDone ? 'var(--green)' : 'var(--gold)'};">
       <div class="card-header" style="margin-bottom:6px;">
         <div>
-          <h3 class="card-title">${isDayDone ? '🎉 Check-in cuối buổi' : '📸 Check-in Ảnh / Video cuối buổi'}</h3>
+          <h3 class="card-title">${ICONS.camera} Check-in cuối buổi</h3>
           <div class="small-muted">
             ${
               isDayDone
-                ? 'Đã hoàn thành xong tất cả bài & set hôm nay! Chọn mục phù hợp bên dưới để chụp/up kiểm tra:'
-                : 'Chỉ cần chụp 1 lần ở cuối buổi sau khi xong hết bài & set trong ngày (tách riêng Tập Calis, Chạy bộ, Nhảy dây).'
+                ? 'Đã xong hết bài hôm nay — chọn mục tương ứng để chụp hoặc tải ảnh/video.'
+                : 'Chỉ cần chụp 1 lần sau khi xong hết bài trong ngày (Tập Calis, Chạy bộ, Nhảy dây).'
             }
           </div>
         </div>
@@ -952,22 +981,22 @@ function renderExerciseCard(dateStr, plan, workoutRec, ex) {
   const reachedMax = hasReachedMaxRepsAllSets(ex, exState);
   const overloadText =
     plan.phase.setRule === 'full_overload'
-      ? '🚀 Đạt reps tối đa ở tất cả các set! Gợi ý tăng lực dây kháng lực hoặc thêm tải balo ở buổi tới.'
-      : '🎉 Xuất sắc! Đã đạt mức reps tối đa ở mọi set — gợi ý tăng độ khó (lực dây / tải balo / nhịp hạ chậm) ở buổi tới.';
+      ? 'Đạt reps tối đa mọi set — buổi tới tăng lực dây kháng lực hoặc thêm tải balo.'
+      : 'Đạt reps tối đa mọi set — buổi tới tăng độ khó (lực dây / tải balo / hạ chậm).';
 
   // Badges trạng thái
   const statusBadges = [];
   statusBadges.push(`<span class="badge badge-accent">${esc(formatRepsTarget(ex))}</span>`);
   if (ex.setsAdjusted) {
-    statusBadges.push(`<span class="badge badge-gold">Điều chỉnh giai đoạn: ${ex.baseSets}→${ex.effectiveSets} set</span>`);
+    statusBadges.push(`<span class="badge badge-gold">${ex.baseSets}→${ex.effectiveSets} set</span>`);
   }
   if (ex.inputType !== 'duration') {
-    statusBadges.push(`<span class="badge">⏱ Nghỉ ${effectiveRestSec}s</span>`);
+    statusBadges.push(`<span class="badge">${ICONS.timer} ${effectiveRestSec}s</span>`);
   }
   if (exState.painSkipped) {
-    statusBadges.push(`<span class="badge badge-amber">🩺 Bỏ qua (Đau/khó chịu)</span>`);
+    statusBadges.push(`<span class="badge badge-amber">Bỏ qua (Đau)</span>`);
   } else if (isCompleted) {
-    statusBadges.push(`<span class="badge badge-green">✓ Hoàn thành</span>`);
+    statusBadges.push(`<span class="badge badge-green">Hoàn thành</span>`);
   }
 
   // Choice toggle cho Cardio Thứ 6
@@ -1076,13 +1105,13 @@ function renderExerciseCard(dateStr, plan, workoutRec, ex) {
 
       <div class="ex-footer">
         <div class="small-muted">
-          ${exState.painSkipped ? 'Không tính là thất bại' : isCompleted ? 'Đã hoàn thành đủ set ✓' : `Tiến độ: ${doneCount}/${ex.effectiveSets} set`}
+          ${exState.painSkipped ? 'Không tính thất bại' : isCompleted ? 'Đủ set' : `${doneCount}/${ex.effectiveSets} set`}
         </div>
         <div class="ex-footer-group">
           ${
             exState.painSkipped
-              ? `<button type="button" class="btn btn-sm btn-secondary" data-action="undo-pain" data-ex="${esc(ex.id)}">↩ Tập lại bài này</button>`
-              : `<button type="button" class="btn btn-sm btn-outline-amber" data-action="mark-pain" data-ex="${esc(ex.id)}">🩺 Đau/khó chịu</button>`
+              ? `<button type="button" class="btn btn-sm btn-secondary" data-action="undo-pain" data-ex="${esc(ex.id)}">Tập lại</button>`
+              : `<button type="button" class="btn btn-sm btn-outline-amber" data-action="mark-pain" data-ex="${esc(ex.id)}">Đau / khó chịu</button>`
           }
         </div>
       </div>
@@ -1247,7 +1276,7 @@ function bindTodayEvents(container, dateStr, plan) {
           const defaultCat = getDefaultMediaCategoryForDay(plan, workoutRec);
           openEndOfSessionMediaModal(dateStr, plan, defaultCat);
         } else {
-          showToast('🎉 Đã hoàn thành toàn bộ buổi tập hôm nay!', 'success', 4000);
+          showToast('Đã hoàn thành toàn bộ buổi tập hôm nay.', 'success', 3800);
         }
       }
       return;
@@ -1320,11 +1349,11 @@ function closeModal() {
 function openPainSkipModal(dateStr, exercise) {
   openModal(`
     <div class="modal-header">
-      <h3 class="modal-title">🩺 Báo đau / khó chịu</h3>
+      <h3 class="modal-title">Báo đau / khó chịu</h3>
       <button type="button" class="modal-close-btn" id="btnCloseModal">✕</button>
     </div>
     <p class="muted" style="margin:0;">
-      Bỏ qua bài <strong>${esc(exercise.name)}</strong> hôm nay. Việc dừng sớm khi thấy đau sẽ <strong>không bị tính là thất bại</strong> — an toàn khớp luôn là ưu tiên số 1!
+      Bỏ qua bài <strong>${esc(exercise.name)}</strong> hôm nay. Không tính là thất bại — dừng sớm để giữ khớp an toàn.
     </p>
     <div class="form-field">
       <label class="form-label" for="inputPainNote">Ghi chú vị trí đau / cảm giác (tùy chọn)</label>
@@ -1384,29 +1413,29 @@ function openEndOfSessionMediaModal(dateStr, plan, initialCategoryId = 'session-
 
   openModal(`
     <div class="modal-header">
-      <h3 class="modal-title">🎉 Check-in cuối buổi (${formatShortVN(dateStr)})</h3>
+      <h3 class="modal-title">Check-in cuối buổi · ${formatShortVN(dateStr)}</h3>
       <button type="button" class="modal-close-btn" id="btnCloseModal">✕</button>
     </div>
     <p class="muted" style="margin:0;">
-      Chọn mục bạn muốn chụp ảnh / quay video kiểm tra (ảnh tự nén nhẹ, <strong>khuyên video dưới ${APP_CONFIG.videoMaxRecommendedSec} giây</strong>):
+      Chọn mục cần lưu ảnh hoặc video kiểm tra (ảnh tự nén, <strong>khuyên video dưới ${APP_CONFIG.videoMaxRecommendedSec} giây</strong>):
     </p>
     <div class="segmented" id="mediaCatSelector">
       ${SESSION_MEDIA_CATEGORIES.map(
         (cat) => `
-          <button type="button" class="seg-btn ${cat.id === selectedCatId ? 'active' : ''}" data-pick-cat="${esc(cat.id)}">
-            ${cat.icon} ${esc(cat.name)}
+          <button type="button" class="seg-btn seg-btn-inline ${cat.id === selectedCatId ? 'active' : ''}" data-pick-cat="${esc(cat.id)}">
+            ${getCatIconSvg(cat.icon)} <span>${esc(cat.name)}</span>
           </button>
         `
       ).join('')}
     </div>
-    <div style="display:flex;flex-direction:column;gap:9px;">
-      <button type="button" class="btn btn-primary btn-full" id="btnCapturePhoto">📸 Chụp ảnh ngay</button>
-      <button type="button" class="btn btn-primary btn-full" style="background:var(--blue);" id="btnCaptureVideo">🎥 Quay video (&lt; 15 giây)</button>
-      <button type="button" class="btn btn-secondary btn-full" id="btnPickGallery">🖼️ Chọn ảnh / video từ máy</button>
-      <button type="button" class="btn btn-outline-amber btn-full" id="btnSkipMedia">Bỏ qua buổi hôm nay (đánh dấu thiếu media)</button>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <button type="button" class="btn btn-primary btn-full" id="btnCapturePhoto">${ICONS.camera} Chụp ảnh ngay</button>
+      <button type="button" class="btn btn-dark btn-full" id="btnCaptureVideo">${ICONS.video} Quay video (&lt; 15 giây)</button>
+      <button type="button" class="btn btn-secondary btn-full" id="btnPickGallery">${ICONS.image} Chọn ảnh / video từ máy</button>
+      <button type="button" class="btn btn-outline-amber btn-full" id="btnSkipMedia">Bỏ qua hôm nay (đánh dấu thiếu media)</button>
     </div>
     <div class="small-muted" style="text-align:center;">
-      Dung lượng media đang dùng: <strong>${formatBytes(state.storageStats ? state.storageStats.mediaBytes : 0)}</strong>
+      Dung lượng đang dùng: <strong>${formatBytes(state.storageStats ? state.storageStats.mediaBytes : 0)}</strong>
     </div>
   `);
 
@@ -1554,8 +1583,8 @@ function renderMediaView() {
     ? `
       <div class="banner banner-accent">
         <div class="banner-body">
-          <div class="banner-title">🔍 Chế độ so sánh 2 ảnh/video</div>
-          <div>Chọn 2 mục bất kỳ trong danh sách bên dưới (${state.compareSelectedIds.length}/2 đã chọn).</div>
+          <div class="banner-title">Chế độ so sánh 2 mục</div>
+          <div>Chọn 2 ảnh hoặc video bên dưới (${state.compareSelectedIds.length}/2).</div>
         </div>
         <div style="display:flex;gap:6px;">
           <button type="button" class="btn btn-sm btn-primary" id="btnLaunchCompare" ${state.compareSelectedIds.length !== 2 ? 'disabled style="opacity:0.5;"' : ''}>
@@ -1570,8 +1599,7 @@ function renderMediaView() {
   const tilesHtml =
     filtered.length === 0
       ? `<div class="card empty-state">
-           Chưa có ảnh hoặc video nào khớp bộ lọc.<br/>
-           Hoàn thành bài tập hoặc ghi đánh giá tuần để bắt đầu lưu giữ hành trình!
+           Chưa có ảnh hoặc video nào khớp bộ lọc.
          </div>`
       : `<div class="media-grid">
           ${filtered
@@ -1586,13 +1614,13 @@ function renderMediaView() {
                 const url = viewUrlPool.create(item.thumbBlob);
                 thumbHtml = `<img src="${url}" alt="${esc(item.exerciseName)}" loading="lazy" />`;
               } else {
-                thumbHtml = `<div class="media-video-placeholder">🎬</div>`;
+                thumbHtml = `<div class="media-video-placeholder">${ICONS.video}</div>`;
               }
 
               const badgeText =
                 item.mediaType === 'video'
-                  ? `▶ ${item.durationSec ? `${Math.round(item.durationSec)}s` : 'Video'}`
-                  : 'Ảnh';
+                  ? `VIDEO${item.durationSec ? ` · ${Math.round(item.durationSec)}s` : ''}`
+                  : 'ẢNH';
 
               return `
                 <button type="button" class="media-tile ${isSelected ? 'selected-compare' : ''}" data-media-id="${esc(item.id)}">
@@ -1612,16 +1640,16 @@ function renderMediaView() {
   container.innerHTML = `
     <div class="card">
       <div class="card-header" style="margin-bottom:6px;">
-        <h2 class="card-title">🎞️ Thư viện Ảnh & Video</h2>
+        <h2 class="card-title">${ICONS.image} Thư viện</h2>
         <button type="button" class="btn btn-sm ${state.compareMode ? 'btn-primary' : 'btn-secondary'}" id="btnToggleCompareMode">
-          ${state.compareMode ? 'Đang chọn so sánh' : '⚖️ So sánh 2 mục'}
+          ${ICONS.compare} ${state.compareMode ? 'Đang chọn' : 'So sánh 2 mục'}
         </button>
       </div>
       <div class="muted">
-        Đang lưu <strong>${formatBytes(stats.mediaBytes)}</strong> (${stats.imageCount} ảnh · ${stats.videoCount} video)
+        Đã lưu <strong>${formatBytes(stats.mediaBytes)}</strong> (${stats.imageCount} ảnh · ${stats.videoCount} video)
       </div>
       <div class="small-muted" style="margin-top:3px;">
-        ${esc(quotaText)} · Bộ nhớ bền vững: <strong>${stats.persisted ? 'Đã bật ✓' : 'Mặc định'}</strong>
+        ${esc(quotaText)} · Bộ nhớ bền vững: <strong>${stats.persisted ? 'Đã bật' : 'Mặc định'}</strong>
       </div>
     </div>
 
@@ -1638,9 +1666,9 @@ function renderMediaView() {
         <select class="field-select" id="filterMediaExercise" aria-label="Lọc theo phân loại">
           <option value="all">Tất cả phân loại</option>
           ${SESSION_MEDIA_CATEGORIES.map(
-            (cat) => `<option value="${esc(cat.id)}" ${state.mediaFilters.exerciseId === cat.id ? 'selected' : ''}>${cat.icon} ${esc(cat.name)}</option>`
+            (cat) => `<option value="${esc(cat.id)}" ${state.mediaFilters.exerciseId === cat.id ? 'selected' : ''}>${esc(cat.name)}</option>`
           ).join('')}
-          <option value="assessment" ${state.mediaFilters.exerciseId === 'assessment' ? 'selected' : ''}>📋 Ảnh đánh giá tuần</option>
+          <option value="assessment" ${state.mediaFilters.exerciseId === 'assessment' ? 'selected' : ''}>Ảnh đánh giá tuần</option>
           ${legacyExercises
             .map((e) => `<option value="${esc(e.id)}" ${state.mediaFilters.exerciseId === e.id ? 'selected' : ''}>${esc(e.name)}</option>`)
             .join('')}
@@ -1740,7 +1768,7 @@ function openMediaLightbox(mediaId) {
     ${mediaEl}
     ${item.metaSummary ? `<div class="prev-result-box"><strong>Chi tiết:</strong> ${esc(item.metaSummary)}</div>` : ''}
     <div style="display:flex;gap:8px;justify-content:space-between;">
-      <button type="button" class="btn btn-danger btn-sm" id="btnDeleteMedia">🗑️ Xóa mục này</button>
+      <button type="button" class="btn btn-danger btn-sm" id="btnDeleteMedia">${ICONS.trash} Xóa</button>
       <button type="button" class="btn btn-secondary btn-sm" id="btnCloseModal2">Đóng</button>
     </div>
   `);
@@ -1856,7 +1884,7 @@ function openMediaCompareModal(idA, idB) {
 
   openModal(`
     <div class="modal-header">
-      <h3 class="modal-title">⚖️ So sánh tiến bộ</h3>
+      <h3 class="modal-title">So sánh tiến bộ</h3>
       <button type="button" class="modal-close-btn" id="btnCloseModal">✕</button>
     </div>
     ${
@@ -2030,12 +2058,12 @@ function renderProgressView() {
                   Lateral raise: <strong>${a.lateralRaiseReps ?? '—'}</strong>${a.lateralRaiseLoad ? ` (${esc(a.lateralRaiseLoad)})` : ''}<br/>
                   Ngực: <strong>${a.chestCm ?? '—'} cm</strong> · Eo: <strong>${a.waistCm ?? '—'} cm</strong> · Cân nặng: <strong>${a.weightKg ?? '—'} kg</strong>
                 </div>
-                ${a.notes ? `<div class="small-muted">📝 ${esc(a.notes)}</div>` : ''}
+                ${a.notes ? `<div class="small-muted">Ghi chú: ${esc(a.notes)}</div>` : ''}
                 ${
                   frontUrl || sideUrl
                     ? `<div style="display:flex;gap:8px;">
-                        ${frontUrl ? `<img src="${frontUrl}" alt="Chính diện" style="width:72px;height:96px;object-fit:cover;border-radius:8px;cursor:pointer;" data-action="view-media" data-mid="${esc(a.frontMediaId)}" />` : ''}
-                        ${sideUrl ? `<img src="${sideUrl}" alt="Nghiêng" style="width:72px;height:96px;object-fit:cover;border-radius:8px;cursor:pointer;" data-action="view-media" data-mid="${esc(a.sideMediaId)}" />` : ''}
+                        ${frontUrl ? `<img src="${frontUrl}" alt="Chính diện" style="width:72px;height:96px;object-fit:cover;border-radius:6px;cursor:pointer;" data-action="view-media" data-mid="${esc(a.frontMediaId)}" />` : ''}
+                        ${sideUrl ? `<img src="${sideUrl}" alt="Nghiêng" style="width:72px;height:96px;object-fit:cover;border-radius:6px;cursor:pointer;" data-action="view-media" data-mid="${esc(a.sideMediaId)}" />` : ''}
                       </div>`
                     : ''
                 }
@@ -2048,7 +2076,7 @@ function renderProgressView() {
     <div class="card">
       <div class="card-header">
         <div>
-          <h2 class="card-title">📋 Đánh giá mỗi tuần</h2>
+          <h2 class="card-title">Đánh giá mỗi tuần</h2>
           <div class="small-muted">Đánh giá ban đầu & mỗi Chủ nhật</div>
         </div>
         <button type="button" class="btn btn-primary btn-sm" id="btnNewAssessment">+ Ghi đánh giá</button>
@@ -2067,18 +2095,18 @@ function renderProgressView() {
 
     <div class="card">
       <div class="card-header">
-        <h3 class="card-title">⚖️ Cân nặng hằng ngày & Trung bình tuần</h3>
+        <h3 class="card-title">Cân nặng · Trung bình tuần</h3>
       </div>
       <div style="display:flex;gap:8px;margin-bottom:10px;">
         <input type="date" id="inputWeightDate" class="field-input" value="${todayStr}" style="flex:1;" aria-label="Ngày cân" />
-        <input type="number" step="0.1" min="20" max="250" inputmode="decimal" id="inputWeightVal" class="field-input" style="width:96px;" placeholder="kg" value="${todayWeight ? todayWeight.weightKg : ''}" aria-label="Số kg" />
+        <input type="number" step="0.1" min="20" max="250" inputmode="decimal" id="inputWeightVal" class="field-input" style="width:92px;" placeholder="kg" value="${todayWeight ? todayWeight.weightKg : ''}" aria-label="Số kg" />
         <button type="button" class="btn btn-primary btn-sm" id="btnAddWeight">Lưu</button>
       </div>
       ${weightChartSvg}
       ${
         recentWeights.length > 0
           ? `<details class="technique-details" style="margin-top:10px;">
-              <summary>Lịch sử cân nặng gần đây (${recentWeights.length} ngày)</summary>
+              <summary>Cân nặng gần đây (${recentWeights.length} ngày)</summary>
               <div style="margin-top:6px;">
                 ${recentWeights
                   .map(
@@ -2099,28 +2127,28 @@ function renderProgressView() {
 
     <div class="card">
       <div class="card-header">
-        <h3 class="card-title">💪 Biểu đồ tiến bộ Sức mạnh (Reps)</h3>
+        <h3 class="card-title">Tiến bộ Sức mạnh (Reps)</h3>
       </div>
       ${strengthChartSvg}
     </div>
 
     <div class="card">
       <div class="card-header">
-        <h3 class="card-title">📏 Biểu đồ Vòng ngực & Vòng eo (cm)</h3>
+        <h3 class="card-title">Số đo Vòng ngực & Vòng eo (cm)</h3>
       </div>
       ${measureChartSvg}
     </div>
 
     <div class="card">
       <div class="card-header">
-        <h3 class="card-title">📸 So sánh ảnh Tuần 1 vs Hiện tại</h3>
+        <h3 class="card-title">${ICONS.compare} So sánh Tuần 1 vs Hiện tại</h3>
       </div>
       ${week1CompareHtml}
     </div>
 
     <div class="card">
       <div class="card-header">
-        <h3 class="card-title">🗂️ Lịch sử Đánh giá tuần</h3>
+        <h3 class="card-title">Lịch sử Đánh giá</h3>
       </div>
       ${assessHistoryHtml}
     </div>
@@ -2355,7 +2383,7 @@ function renderAssessmentModalContent() {
 
   openModal(`
     <div class="modal-header">
-      <h3 class="modal-title">📋 Đánh giá tuần (${formatDateVN(d.date)})</h3>
+      <h3 class="modal-title">Đánh giá tuần · ${formatDateVN(d.date)}</h3>
       <button type="button" class="modal-close-btn" id="btnCloseModal">✕</button>
     </div>
 
@@ -2411,8 +2439,8 @@ function renderAssessmentModalContent() {
               : `<div class="small-muted">Chưa có ảnh</div>`
           }
           <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;">
-            <button type="button" class="btn btn-sm btn-secondary" data-aphoto="front" data-mode="camera">📸 Chụp</button>
-            <button type="button" class="btn btn-sm btn-secondary" data-aphoto="front" data-mode="pick">🖼️ Chọn</button>
+            <button type="button" class="btn btn-sm btn-secondary" data-aphoto="front" data-mode="camera">${ICONS.camera} Chụp</button>
+            <button type="button" class="btn btn-sm btn-secondary" data-aphoto="front" data-mode="pick">${ICONS.image} Chọn</button>
           </div>
         </div>
       </div>
@@ -2426,8 +2454,8 @@ function renderAssessmentModalContent() {
               : `<div class="small-muted">Chưa có ảnh</div>`
           }
           <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;">
-            <button type="button" class="btn btn-sm btn-secondary" data-aphoto="side" data-mode="camera">📸 Chụp</button>
-            <button type="button" class="btn btn-sm btn-secondary" data-aphoto="side" data-mode="pick">🖼️ Chọn</button>
+            <button type="button" class="btn btn-sm btn-secondary" data-aphoto="side" data-mode="camera">${ICONS.camera} Chụp</button>
+            <button type="button" class="btn btn-sm btn-secondary" data-aphoto="side" data-mode="pick">${ICONS.image} Chọn</button>
           </div>
         </div>
       </div>
@@ -2440,7 +2468,7 @@ function renderAssessmentModalContent() {
 
     <div style="display:flex;gap:8px;justify-content:flex-end;">
       <button type="button" class="btn btn-secondary" id="btnCancelAssess">Hủy</button>
-      <button type="button" class="btn btn-primary" id="btnSaveAssess">💾 Lưu đánh giá</button>
+      <button type="button" class="btn btn-primary" id="btnSaveAssess">Lưu đánh giá</button>
     </div>
   `);
 
@@ -2623,13 +2651,13 @@ function renderScheduleView() {
   container.innerHTML = `
     <div class="card" style="display:flex;flex-direction:column;gap:8px;">
       <div class="card-header" style="margin-bottom:2px;">
-        <h2 class="card-title">🗓️ Lộ trình các Giai đoạn đến Tết</h2>
+        <h2 class="card-title">${ICONS.calendar} Lộ trình các giai đoạn đến Tết</h2>
       </div>
       ${phasesHtml}
     </div>
 
     <div class="card">
-      <h3 class="card-title" style="margin-bottom:8px;">📌 Nguyên tắc cốt lõi</h3>
+      <h3 class="card-title" style="margin-bottom:8px;">Nguyên tắc cốt lõi</h3>
       <ul class="warmup-list" style="margin-top:0;">
         <li>Buổi sức mạnh (T2, T3, T5, T7) luôn <strong>khởi động 5 phút</strong> trước khi tập.</li>
         <li><strong>Không thêm diamond push-up</strong> trong 2 tuần đầu (đến 10/01).</li>
@@ -2641,8 +2669,8 @@ function renderScheduleView() {
     </div>
 
     <div class="section-heading">
-      <h2>Lịch tập 7 ngày trong tuần</h2>
-      <button type="button" class="btn btn-sm btn-secondary" id="btnGoSettingsIcs">📅 Tạo lịch .ics</button>
+      <h2>Lịch tập 7 ngày</h2>
+      <button type="button" class="btn btn-sm btn-secondary" id="btnGoSettingsIcs">${ICONS.calendar} Xuất lịch .ics</button>
     </div>
 
     ${daysHtml}
@@ -2672,52 +2700,49 @@ function renderSettingsView() {
 
   container.innerHTML = `
     <div class="card">
-      <h2 class="card-title" style="margin-bottom:10px;">🎨 Giao diện (Sáng / Tối)</h2>
+      <h2 class="card-title" style="margin-bottom:10px;">Giao diện</h2>
       <div class="segmented">
-        <button type="button" class="seg-btn ${state.settings.theme === 'auto' ? 'active' : ''}" data-theme-set="auto">🌗 Theo máy</button>
-        <button type="button" class="seg-btn ${state.settings.theme === 'light' ? 'active' : ''}" data-theme-set="light">☀️ Sáng</button>
-        <button type="button" class="seg-btn ${state.settings.theme === 'dark' ? 'active' : ''}" data-theme-set="dark">🌙 Tối</button>
+        <button type="button" class="seg-btn seg-btn-inline ${state.settings.theme === 'auto' ? 'active' : ''}" data-theme-set="auto">${ICONS.autoTheme} Theo máy</button>
+        <button type="button" class="seg-btn seg-btn-inline ${state.settings.theme === 'light' ? 'active' : ''}" data-theme-set="light">${ICONS.sun} Sáng</button>
+        <button type="button" class="seg-btn seg-btn-inline ${state.settings.theme === 'dark' ? 'active' : ''}" data-theme-set="dark">${ICONS.moon} Tối</button>
       </div>
     </div>
 
     <div class="card">
-      <h2 class="card-title" style="margin-bottom:6px;">🔔 Nhắc tập hằng ngày (.ics)</h2>
+      <h2 class="card-title" style="margin-bottom:6px;">${ICONS.calendar} Nhắc tập hằng ngày (.ics)</h2>
       <p class="muted" style="margin:0 0 10px;">
-        Xuất file lịch chuẩn <code>.ics</code> kèm tên bài tập từng ngày (T2–CN) đến 05/02/2027 và thông báo trước 15 phút để thêm trực tiếp vào Lịch iPhone / Android.
+        Xuất file lịch chuẩn <code>.ics</code> kèm tên buổi tập từng ngày đến 05/02/2027 và thông báo trước 15 phút cho Lịch iPhone / Android.
       </p>
       <div style="display:flex;gap:8px;align-items:center;">
         <div class="form-field" style="flex:1;">
-          <label class="form-label" for="inputReminderTime">Giờ nhắc tập hằng ngày (UTC+7)</label>
+          <label class="form-label" for="inputReminderTime">Giờ nhắc (UTC+7)</label>
           <input type="time" id="inputReminderTime" class="field-input" value="${esc(state.settings.reminderTime)}" />
         </div>
-        <button type="button" class="btn btn-primary" style="margin-top:18px;" id="btnDownloadIcs">📅 Xuất .ics</button>
-      </div>
-      <div class="small-muted" style="margin-top:8px;">
-        Mở file <code>.ics</code> vừa tải để nhập ngay vào Apple Calendar hoặc Google Calendar.
+        <button type="button" class="btn btn-primary" style="margin-top:18px;" id="btnDownloadIcs">${ICONS.download} Xuất .ics</button>
       </div>
     </div>
 
     <div class="card">
       <div class="card-header" style="margin-bottom:6px;">
-        <h2 class="card-title">📦 Sao lưu & Khôi phục (ZIP)</h2>
-        ${backupDue ? `<span class="badge badge-amber">Nên sao lưu</span>` : `<span class="badge badge-green">An toàn</span>`}
+        <h2 class="card-title">Sao lưu & Khôi phục (ZIP)</h2>
+        ${backupDue ? `<span class="badge badge-amber">Nên sao lưu</span>` : `<span class="badge badge-green">Ổn định</span>`}
       </div>
       <p class="muted" style="margin:0 0 8px;">
-        Đóng gói <strong>toàn bộ lịch sử tập, cân nặng, đánh giá tuần và tất cả ảnh/video</strong> vào 1 file <code>.zip</code> duy nhất. Hệ thống nhắc sao lưu mỗi tuần.
+        Đóng gói toàn bộ lịch sử tập, cân nặng, đánh giá tuần và ảnh/video thành 1 file <code>.zip</code>. Nhắc sao lưu mỗi tuần.
       </p>
       <div class="small-muted" style="margin-bottom:10px;">
-        Lần sao lưu gần nhất: <strong>${esc(lastBackupText)}</strong>
+        Sao lưu gần nhất: <strong>${esc(lastBackupText)}</strong>
       </div>
       <div style="display:flex;flex-direction:column;gap:8px;">
-        <button type="button" class="btn btn-primary btn-full" id="btnExportZip">⬇️ Xuất file sao lưu (.zip)</button>
-        <button type="button" class="btn btn-secondary btn-full" id="btnImportZip">⬆️ Nhập & Khôi phục từ file (.zip)</button>
+        <button type="button" class="btn btn-primary btn-full" id="btnExportZip">${ICONS.download} Xuất file sao lưu (.zip)</button>
+        <button type="button" class="btn btn-secondary btn-full" id="btnImportZip">${ICONS.upload} Nhập & Khôi phục (.zip)</button>
       </div>
     </div>
 
     <div class="card">
-      <h2 class="card-title" style="margin-bottom:8px;">💾 Lưu trữ Offline & PWA</h2>
+      <h2 class="card-title" style="margin-bottom:8px;">Lưu trữ Offline & PWA</h2>
       <div class="list-row">
-        <span class="muted">Múi giờ ứng dụng</span>
+        <span class="muted">Múi giờ</span>
         <strong>Asia/Ho_Chi_Minh (UTC+7)</strong>
       </div>
       <div class="list-row">
@@ -2725,16 +2750,16 @@ function renderSettingsView() {
         <strong>${state.workoutsByDate.size} buổi · ${state.assessments.length} đánh giá · ${state.weightsByDate.size} cân nặng</strong>
       </div>
       <div class="list-row">
-        <span class="muted">Dung lượng ảnh & video</span>
+        <span class="muted">Dung lượng media</span>
         <strong>${formatBytes(stats.mediaBytes)} (${stats.imageCount} ảnh, ${stats.videoCount} video)</strong>
       </div>
       <div class="list-row">
-        <span class="muted">Bộ nhớ bền vững (persist)</span>
-        <strong>${stats.persisted ? 'Đã bảo vệ ✓' : 'Chưa xác nhận'}</strong>
+        <span class="muted">Bộ nhớ bền vững</span>
+        <strong>${stats.persisted ? 'Đã bật' : 'Mặc định'}</strong>
       </div>
       <div class="list-row">
-        <span class="muted">Chế độ Offline (SW)</span>
-        <strong>${state.swRegistered ? 'Sẵn sàng ✓' : 'Đang khởi tạo'}</strong>
+        <span class="muted">Chế độ Offline</span>
+        <strong>${state.swRegistered ? 'Sẵn sàng' : 'Đang khởi tạo'}</strong>
       </div>
       ${
         !stats.persisted
@@ -2743,23 +2768,23 @@ function renderSettingsView() {
       }
       ${
         state.deferredInstallPrompt
-          ? `<button type="button" class="btn btn-primary btn-full" style="margin-top:10px;" id="btnInstallPwa">📲 Cài ứng dụng lên Màn hình chính</button>`
+          ? `<button type="button" class="btn btn-primary btn-full" style="margin-top:10px;" id="btnInstallPwa">Cài lên Màn hình chính</button>`
           : `<div class="small-muted" style="margin-top:10px;">
-               <strong>Cài lên điện thoại:</strong> Trên iPhone (Safari) bấm nút <em>Chia sẻ → Thêm vào MH chính</em>. Trên Android (Chrome) bấm <em>⋮ → Cài đặt ứng dụng</em>.
+               iPhone (Safari): <em>Chia sẻ → Thêm vào MH chính</em>. Android (Chrome): <em>⋮ → Cài đặt ứng dụng</em>.
              </div>`
       }
     </div>
 
-    <div class="card" style="border-color:color-mix(in srgb, var(--accent) 40%, var(--border));display:flex;flex-direction:column;gap:12px;">
+    <div class="card" style="border-left:3px solid var(--accent);display:flex;flex-direction:column;gap:12px;">
       <div>
-        <h3 class="card-title" style="color:var(--accent);margin-bottom:4px;">🗑️ Xóa tiến độ</h3>
+        <h3 class="card-title" style="color:var(--accent);margin-bottom:4px;">${ICONS.trash} Xóa tiến độ</h3>
         <p class="small-muted" style="margin:0;">
-          Bạn có thể xóa riêng tiến độ của một ngày (ví dụ ngày hôm nay) để tập lại từ đầu, hoặc xóa sạch toàn bộ dữ liệu từ trước đến giờ.
+          Xóa riêng tiến độ của một ngày bất kỳ hoặc xóa toàn bộ dữ liệu từ trước đến giờ.
         </p>
       </div>
 
-      <div style="background:var(--bg-subtle);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:9px;">
-        <div style="font-weight:750;font-size:14px;">1. Xóa tiến độ theo ngày</div>
+      <div style="background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;display:flex;flex-direction:column;gap:9px;">
+        <div style="font-weight:800;font-size:12.5px;text-transform:uppercase;letter-spacing:0.04em;">1. Xóa theo ngày</div>
         <div style="display:flex;gap:8px;align-items:center;">
           <input type="date" id="inputResetDate" class="field-input" value="${esc(state.selectedDate || state.today)}" style="flex:1;" aria-label="Chọn ngày muốn xóa tiến độ" />
           <button type="button" class="btn btn-secondary btn-sm" id="btnResetDateToday">Hôm nay</button>
@@ -2767,26 +2792,26 @@ function renderSettingsView() {
         <div class="small-muted" id="resetDateSummary"></div>
         <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;">
           <input type="checkbox" id="chkResetDayMedia" />
-          <span>Xóa luôn ảnh/video tập luyện của ngày này</span>
+          <span>Xóa kèm ảnh/video tập luyện ngày này</span>
         </label>
         <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;">
           <input type="checkbox" id="chkResetDayWeight" />
-          <span>Xóa luôn cân nặng của ngày này</span>
+          <span>Xóa kèm cân nặng ngày này</span>
         </label>
         <button type="button" class="btn btn-outline-amber btn-sm btn-full" id="btnResetDay">
-          🧹 Xóa tiến độ ngày đã chọn
+          Xóa tiến độ ngày đã chọn
         </button>
       </div>
 
       <div class="divider"></div>
 
       <div style="display:flex;flex-direction:column;gap:8px;">
-        <div style="font-weight:750;font-size:14px;color:var(--accent);">2. Xóa toàn bộ từ trước đến giờ</div>
+        <div style="font-weight:800;font-size:12.5px;text-transform:uppercase;letter-spacing:0.04em;color:var(--accent);">2. Xóa toàn bộ từ trước đến giờ</div>
         <div class="small-muted">
-          Xóa sạch tất cả buổi tập, cân nặng, đánh giá tuần và toàn bộ ảnh/video trên máy. Hãy xuất file ZIP sao lưu trước nếu cần giữ lại!
+          Xóa sạch tất cả buổi tập, cân nặng, đánh giá tuần và toàn bộ ảnh/video trên máy.
         </div>
         <button type="button" class="btn btn-danger btn-sm btn-full" id="btnResetAll">
-          🗑️ Xóa toàn bộ tiến độ & dữ liệu
+          ${ICONS.trash} Xóa toàn bộ tiến độ & dữ liệu
         </button>
       </div>
     </div>
@@ -2873,8 +2898,8 @@ function renderSettingsView() {
       ? `Dữ liệu ngày <strong>${formatDateVN(d)}${isTodayTag}</strong>: ${esc(parts.join(' · '))}`
       : `Ngày <strong>${formatDateVN(d)}${isTodayTag}</strong>: Chưa có dữ liệu tiến độ nào.`;
     btnResetDay.textContent = d === state.today
-      ? '🧹 Xóa tiến độ hôm nay'
-      : `🧹 Xóa tiến độ ngày ${formatShortVN(d)}`;
+      ? 'Xóa tiến độ hôm nay'
+      : `Xóa tiến độ ngày ${formatShortVN(d)}`;
   };
 
   updateResetDateSummary();
