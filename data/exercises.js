@@ -120,6 +120,48 @@ export const SESSION_MEDIA_CATEGORIES = [
 ];
 
 /**
+ * Bài Cardio (Nhảy dây / Chạy bộ) dùng chung:
+ * - Cố định mặc định ở Thứ 3 (T3) và Thứ 5 (T5), không thể xóa.
+ * - Các ngày khác (T2, T4, T6, T7, CN) có thể bấm "+ Thêm Cardio" tùy chọn.
+ */
+export const CARDIO_EXERCISE_TEMPLATE = {
+  id: 'cardio-interval',
+  name: 'Cardio (Nhảy dây / Chạy bộ)',
+  baseSets: 2,
+  minReps: 1,
+  maxReps: 1,
+  unit: 'reps',
+  inputType: 'cardio_choice',
+  allowPhaseReduce: false,
+  restSec: 75,
+  isPush: false,
+  defaultLoad: 'Nhảy dây',
+  choices: [
+    {
+      id: 'jump-rope',
+      label: 'Nhảy dây',
+      mode: 'reps_sum',
+      defaultSets: 2,
+      spec: 'Đếm số reps mỗi set · Cộng tổng',
+      restSec: 75,
+      defaultLoad: 'Nhảy dây',
+      technique: 'Bật nhẹ trên mũi chân (2–3cm), khuỷu tay khép sát thân, quay dây bằng cổ tay. Nhập số reps nhảy được ở từng set — mặc định 2 set, có thể bấm thêm/bớt set tùy sức.',
+    },
+    {
+      id: 'run-walk',
+      label: 'Chạy bộ',
+      mode: 'single_duration',
+      defaultSets: 1,
+      spec: 'Nhập thời gian (phút) · Có thể thêm set',
+      restSec: 0,
+      defaultLoad: 'Chạy bộ',
+      technique: 'Chạy liên tục hoặc chia nhiều lượt theo nhịp thở đều. Mặc định 1 lượt nhập tổng số phút chạy (ví dụ: 30 phút), có thể bấm + Thêm set nếu chạy nhiều lượt.',
+    },
+  ],
+  technique: 'Chọn Nhảy dây (đếm reps theo từng set, tự cộng tổng) hoặc Chạy bộ (nhập tổng số phút chạy, có thể thêm set).',
+};
+
+/**
  * Lịch tập 7 ngày trong tuần.
  * dayOfWeek theo chuẩn JS: 1 = T2, 2 = T3, 3 = T4, 4 = T5, 5 = T6, 6 = T7, 0 = CN.
  *
@@ -298,6 +340,10 @@ export const WEEKLY_SCHEDULE = {
         defaultLoad: 'Nhịp nhẹ',
         technique: 'Đi bộ nhẹ 5–10 phút ngay sau buổi chân để lưu thông máu, giúp giảm mỏi cơ đùi và hạ nhịp tim từ từ.',
       },
+      {
+        ...CARDIO_EXERCISE_TEMPLATE,
+        isFixedCardio: true,
+      },
     ],
   },
 
@@ -459,6 +505,10 @@ export const WEEKLY_SCHEDULE = {
         defaultLoad: 'Balo tải',
         technique: 'Cầm chắc quai trên hoặc hai bên balo, ép sát khuỷu tay vào mạng sườn. Cuốn tay lên siết cơ nhị đầu, hạ xuống gần duỗi thẳng trong 2 giây, không đung đưa lưng.',
       },
+      {
+        ...CARDIO_EXERCISE_TEMPLATE,
+        isFixedCardio: true,
+      },
     ],
   },
 
@@ -466,47 +516,11 @@ export const WEEKLY_SCHEDULE = {
     dayOfWeek: 5,
     dayCode: 'T6',
     dayName: 'Thứ 6',
-    title: 'Cardio + Abs',
-    subtitle: 'Cardio đốt năng lượng & Bụng',
+    title: 'Core + Abs',
+    subtitle: 'Siết cơ bụng (có thể thêm Cardio tùy chọn)',
     isStrength: false,
     hasUpperPush: false,
     exercises: [
-      {
-        id: 'cardio-interval',
-        name: 'Cardio (Nhảy dây / Chạy bộ)',
-        baseSets: 2,
-        minReps: 1,
-        maxReps: 1,
-        unit: 'reps',
-        inputType: 'cardio_choice',
-        allowPhaseReduce: false,
-        restSec: 75,
-        isPush: false,
-        defaultLoad: 'Nhảy dây',
-        choices: [
-          {
-            id: 'jump-rope',
-            label: 'Nhảy dây',
-            mode: 'reps_sum',
-            defaultSets: 2,
-            spec: 'Đếm số reps mỗi set · Cộng tổng',
-            restSec: 75,
-            defaultLoad: 'Nhảy dây',
-            technique: 'Bật nhẹ trên mũi chân (2–3cm), khuỷu tay khép sát thân, quay dây bằng cổ tay. Nhập số reps nhảy được ở từng set — mặc định 2 set, có thể bấm thêm/bớt set tùy sức.',
-          },
-          {
-            id: 'run-walk',
-            label: 'Chạy bộ',
-            mode: 'single_duration',
-            defaultSets: 1,
-            spec: 'Nhập thời gian (phút) · Có thể thêm set',
-            restSec: 0,
-            defaultLoad: 'Chạy bộ',
-            technique: 'Chạy liên tục hoặc chia nhiều lượt theo nhịp thở đều. Mặc định 1 lượt nhập tổng số phút chạy (ví dụ: 30 phút), có thể bấm + Thêm set nếu chạy nhiều lượt.',
-          },
-        ],
-        technique: 'Chọn Nhảy dây (đếm reps theo từng set, tự cộng tổng) hoặc Chạy bộ (tích 1 lần và nhập tổng số phút chạy).',
-      },
       {
         id: 'crunch',
         name: 'Crunch',

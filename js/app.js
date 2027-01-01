@@ -3,6 +3,7 @@ import {
   PHASES,
   WARMUP_ROUTINE,
   SESSION_MEDIA_CATEGORIES,
+  CARDIO_EXERCISE_TEMPLATE,
   WEEKLY_SCHEDULE,
   WEEKDAY_ORDER,
   getAllUniqueExercises,
@@ -14,6 +15,7 @@ import {
   formatShortVN,
   getDayNameVN,
   getDayCodeVN,
+  getDayOfWeek,
   getDaysUntilTet,
   isTetOrAfter,
   getPhaseForDate,
@@ -64,6 +66,8 @@ import { createZipBlob, readZipFile } from './zip.js';
 import { downloadWorkoutIcs } from './ics.js';
 import { renderLineChartSVG } from './charts.js';
 import { WorkoutTimer } from './timer.js';
+import { renderExerciseIllustration } from './illustrations.js';
+import { analyzeDailyWorkout, analyzeWeeklyProgress, requestGeminiCoach } from './ai-coach.js';
 
 // ============================================================================
 // App State
@@ -82,7 +86,11 @@ const state = {
     reminderTime: '17:30',
     lastBackupAt: null,
     firstUsedAt: null,
+    geminiApiKey: '',
+    aiFeedbackCache: {},
   },
+  weeklyAiRefDate: getTodayVN(),
+  aiLoadingKey: null,
   storageStats: null,
   persistResult: { supported: false, persisted: false },
   swRegistered: false,
@@ -257,6 +265,8 @@ async function loadAllData() {
     reminderTime: settings.reminderTime || '17:30',
     lastBackupAt: settings.lastBackupAt || null,
     firstUsedAt: settings.firstUsedAt || Date.now(),
+    geminiApiKey: settings.geminiApiKey || '',
+    aiFeedbackCache: settings.aiFeedbackCache && typeof settings.aiFeedbackCache === 'object' ? settings.aiFeedbackCache : {},
   };
   if (!settings.firstUsedAt) {
     await setSetting('firstUsedAt', state.settings.firstUsedAt);
@@ -516,18 +526,40 @@ function getDefaultMediaCategoryForDay(plan, workoutRec) {
 }
 
 /**
+ * Lấy danh sách bài tập thực tế của 1 ngày (bao gồm Cardio cố định T3/T5, hoặc Cardio bổ sung nếu người dùng bật thêm)
+ */
+function getActiveExercisesForDay(plan, workoutRec) {
+  if (plan.hasFixedCardio) {
+    return plan.exercises;
+  }
+  if (workoutRec && workoutRec.extraCardioAdded) {
+    return [
+      ...plan.exercises,
+      {
+        ...CARDIO_EXERCISE_TEMPLATE,
+        effectiveSets: CARDIO_EXERCISE_TEMPLATE.baseSets,
+        setsAdjusted: false,
+        isOptionalCardio: true,
+      },
+    ];
+  }
+  return plan.exercises;
+}
+
+/**
  * Thống kê mức độ hoàn thành của một ngày cụ thể
  */
 function getDayCompletionStats(dateStr) {
   const plan = getWorkoutPlanForDate(dateStr);
   const rec = state.workoutsByDate.get(dateStr);
-  const total = plan.exercises.length;
+  const activeExercises = getActiveExercisesForDay(plan, rec);
+  const total = activeExercises.length;
   let completed = 0;
   let painSkipped = 0;
   let touchedSets = 0;
 
   if (rec && rec.exercises) {
-    for (const ex of plan.exercises) {
+    for (const ex of activeExercises) {
       const es = rec.exercises[ex.id];
       if (!es) continue;
       if (es.painSkipped) {
@@ -975,13 +1007,37 @@ function renderTodayView() {
     `;
   }
 
-  // 7. Danh sách thẻ bài tập Checklist
-  const exercisesHtml = selPlan.exercises
+  // 7. Danh sách thẻ bài tập Checklist (gồm cả Cardio bổ sung nếu người dùng bật thêm)
+  const activeExercises = getActiveExercisesForDay(selPlan, selWorkoutRec);
+  const exercisesHtml = activeExercises
     .map((ex) => renderExerciseCard(selDate, selPlan, selWorkoutRec, ex))
     .join('');
 
+  // 7b. Mục thêm Cardio tùy chọn cho các ngày khác (ngoài T3 & T5 cố định)
+  const optionalCardioHtml =
+    !selPlan.hasFixedCardio && !selWorkoutRec.extraCardioAdded
+      ? `
+        <div class="card optional-cardio-card">
+          <div>
+            <div style="font-weight:800;font-size:13.5px;">Cardio bổ sung (Tùy chọn)</div>
+            <div class="small-muted">Nhảy dây / Chạy bộ cố định ở T3 & T5. Muốn tập thêm hôm nay thì bấm bật.</div>
+          </div>
+          <button type="button" class="btn btn-sm btn-secondary" data-action="add-extra-cardio" style="flex-shrink:0;">+ Thêm Cardio</button>
+        </div>
+      `
+      : '';
+
   // 8. Thẻ Check-in Ảnh / Video cuối buổi (tách riêng 3 mục: Tập Calis, Chạy bộ, Nhảy dây)
   const sessionMediaHtml = renderSessionMediaCard(selDate, selPlan, selWorkoutRec, selStats);
+
+  // 9. AI Đánh giá buổi tập trong ngày
+  const dailyAiHtml = renderDailyAiCoachCard(selDate, selPlan, activeExercises, selWorkoutRec);
+
+  // 10. Vào Chủ nhật: tự động hiện AI Nhận xét tổng kết cả tuần dựa trên dữ liệu 7 ngày qua
+  const sundayWeeklyAiHtml =
+    getDayOfWeek(selDate) === 0
+      ? renderWeeklyAiCoachCard(selDate, false)
+      : '';
 
   container.innerHTML = `
     ${heroHtml}
@@ -992,10 +1048,239 @@ function renderTodayView() {
     ${sessionNotices.join('')}
     ${warmupHtml}
     ${exercisesHtml}
+    ${optionalCardioHtml}
     ${sessionMediaHtml}
+    ${dailyAiHtml}
+    ${sundayWeeklyAiHtml}
   `;
 
-  bindTodayEvents(container, selDate, selPlan);
+  bindTodayEvents(container, selDate, selPlan, activeExercises);
+}
+
+function renderDailyAiCoachCard(dateStr, plan, activeExercises, workoutRec) {
+  const analysis = analyzeDailyWorkout({
+    dateStr,
+    plan,
+    activeExercises,
+    workoutRec,
+    allWorkoutsMap: state.workoutsByDate,
+    getRuntimeMeta: getExerciseRuntimeMeta,
+  });
+
+  const cacheKey = `daily_${dateStr}`;
+  const geminiText = state.settings.aiFeedbackCache[cacheKey] || '';
+  const isLoading = state.aiLoadingKey === cacheKey;
+
+  const cardioStr = [];
+  if (analysis.metrics.totalJumpReps > 0) cardioStr.push(`${analysis.metrics.totalJumpReps} reps nhảy`);
+  if (analysis.metrics.totalRunMins > 0) cardioStr.push(`${analysis.metrics.totalRunMins}p chạy`);
+
+  return `
+    <section class="card ai-card" id="dailyAiCoachCard">
+      <div class="ai-header-row">
+        <div>
+          <h3 class="card-title">AI Đánh giá buổi tập · ${formatShortVN(dateStr)}</h3>
+          <div class="small-muted">${esc(analysis.verdict)} · Phân tích reps, mức tải & hồi phục</div>
+        </div>
+        ${
+          analysis.hasData
+            ? `<div class="ai-score-box">
+                 <div class="ai-score-num">${analysis.score}</div>
+                 <div class="ai-score-max">/100</div>
+               </div>`
+            : `<span class="badge">Chờ dữ liệu</span>`
+        }
+      </div>
+
+      ${
+        analysis.hasData
+          ? `
+            <div class="ai-metrics-grid">
+              <div class="ai-metric">
+                <div class="ai-metric-val">${analysis.metrics.totalDoneSets}/${analysis.metrics.totalTargetSets}</div>
+                <div class="ai-metric-lbl">Set hoàn thành</div>
+              </div>
+              <div class="ai-metric">
+                <div class="ai-metric-val">${analysis.metrics.totalStrengthReps}</div>
+                <div class="ai-metric-lbl">Tổng reps sức mạnh</div>
+              </div>
+              <div class="ai-metric">
+                <div class="ai-metric-val">${cardioStr.length ? esc(cardioStr.join(' · ')) : '—'}</div>
+                <div class="ai-metric-lbl">Cardio ngày</div>
+              </div>
+            </div>
+
+            ${
+              analysis.highlights.length > 0
+                ? `<div>
+                     <div class="ai-section-title">Điểm tốt</div>
+                     <ul class="ai-list ai-list-good">${analysis.highlights.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+                   </div>`
+                : ''
+            }
+
+            ${
+              analysis.improvements.length > 0
+                ? `<div>
+                     <div class="ai-section-title">Cần lưu ý / cải thiện</div>
+                     <ul class="ai-list ai-list-warn">${analysis.improvements.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+                   </div>`
+                : ''
+            }
+
+            ${
+              analysis.nextAdvice.length > 0
+                ? `<div>
+                     <div class="ai-section-title">Lời khuyên cho buổi tới</div>
+                     <ul class="ai-list">${analysis.nextAdvice.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+                   </div>`
+                : ''
+            }
+
+            ${
+              geminiText
+                ? `<div>
+                     <div class="ai-section-title">Nhận xét mở rộng từ Gemini AI</div>
+                     <div class="ai-gemini-box">${esc(geminiText)}</div>
+                   </div>`
+                : ''
+            }
+
+            ${
+              state.settings.geminiApiKey
+                ? `<div>
+                     <button type="button" class="btn btn-sm btn-secondary" data-action="run-gemini-daily" data-date="${esc(dateStr)}" ${isLoading ? 'disabled' : ''}>
+                       ${isLoading ? 'Đang phân tích bằng Gemini...' : geminiText ? 'Phân tích lại bằng Gemini AI' : 'Phân tích sâu bằng Gemini AI'}
+                     </button>
+                   </div>`
+                : ''
+            }
+          `
+          : `<div class="small-muted">${esc(analysis.nextAdvice[0])}</div>`
+      }
+    </section>
+  `;
+}
+
+function renderWeeklyAiCoachCard(refDateStr, showWeekNav = false) {
+  const report = analyzeWeeklyProgress({
+    referenceDateStr: refDateStr,
+    allWorkoutsMap: state.workoutsByDate,
+    weightsByDate: state.weightsByDate,
+    assessments: state.assessments,
+    getWorkoutPlanForDate,
+    getActiveExercises: getActiveExercisesForDay,
+    getRuntimeMeta: getExerciseRuntimeMeta,
+  });
+
+  const mondayKey = getMondayOfWeek(refDateStr);
+  const cacheKey = `weekly_${mondayKey}`;
+  const geminiText = state.settings.aiFeedbackCache[cacheKey] || '';
+  const isLoading = state.aiLoadingKey === cacheKey;
+
+  const st = report.summaryStats;
+  const cardioSummary = [
+    st.totalJumpReps > 0 ? `${st.totalJumpReps} nhảy` : '',
+    st.totalRunMins > 0 ? `${st.totalRunMins}p chạy` : '',
+  ].filter(Boolean).join(' · ') || '0';
+
+  return `
+    <section class="card ai-card ai-weekly" id="weeklyAiCoachCard">
+      <div class="ai-header-row">
+        <div>
+          <h3 class="card-title">AI Nhận xét cả tuần · ${esc(report.weekRange)}</h3>
+          <div class="small-muted">${esc(report.weekLabel)} · ${esc(report.verdict)}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          ${
+            showWeekNav
+              ? `<button type="button" class="mini-btn" data-action="shift-ai-week" data-delta="-7" aria-label="Tuần trước">‹</button>
+                 <button type="button" class="mini-btn" data-action="shift-ai-week" data-delta="7" aria-label="Tuần sau">›</button>`
+              : ''
+          }
+          ${
+            report.hasData
+              ? `<div class="ai-score-box">
+                   <div class="ai-score-num">${report.score}</div>
+                   <div class="ai-score-max">/100</div>
+                 </div>`
+              : `<span class="badge">Chờ dữ liệu</span>`
+          }
+        </div>
+      </div>
+
+      ${
+        report.hasData
+          ? `
+            <div class="ai-metrics-grid cols-4">
+              <div class="ai-metric">
+                <div class="ai-metric-val">${st.completedDays}/7</div>
+                <div class="ai-metric-lbl">Buổi hoàn thành</div>
+              </div>
+              <div class="ai-metric">
+                <div class="ai-metric-val">${st.strengthDaysDone}/4 · ${st.fixedCardioDone}/2</div>
+                <div class="ai-metric-lbl">Sức mạnh · Cardio T3/T5</div>
+              </div>
+              <div class="ai-metric">
+                <div class="ai-metric-val">${st.totalStrengthReps}</div>
+                <div class="ai-metric-lbl">Tổng reps (${st.totalSets} set)</div>
+              </div>
+              <div class="ai-metric">
+                <div class="ai-metric-val">${st.avgWeight !== null ? `${st.avgWeight} kg` : esc(cardioSummary)}</div>
+                <div class="ai-metric-lbl">${st.avgWeight !== null ? `TB cân · ${esc(cardioSummary)}` : 'Cardio cả tuần'}</div>
+              </div>
+            </div>
+
+            ${
+              report.highlights.length > 0
+                ? `<div>
+                     <div class="ai-section-title">Tổng kết nổi bật tuần qua</div>
+                     <ul class="ai-list ai-list-good">${report.highlights.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+                   </div>`
+                : ''
+            }
+
+            ${
+              report.improvements.length > 0
+                ? `<div>
+                     <div class="ai-section-title">Điểm cần khắc phục</div>
+                     <ul class="ai-list ai-list-warn">${report.improvements.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+                   </div>`
+                : ''
+            }
+
+            ${
+              report.nextWeekPlan.length > 0
+                ? `<div>
+                     <div class="ai-section-title">Định hướng tuần tới</div>
+                     <ul class="ai-list">${report.nextWeekPlan.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+                   </div>`
+                : ''
+            }
+
+            ${
+              geminiText
+                ? `<div>
+                     <div class="ai-section-title">Tổng kết mở rộng từ Gemini AI</div>
+                     <div class="ai-gemini-box">${esc(geminiText)}</div>
+                   </div>`
+                : ''
+            }
+
+            ${
+              state.settings.geminiApiKey
+                ? `<div>
+                     <button type="button" class="btn btn-sm btn-secondary" data-action="run-gemini-weekly" data-date="${esc(refDateStr)}" ${isLoading ? 'disabled' : ''}>
+                       ${isLoading ? 'Đang tổng hợp bằng Gemini...' : geminiText ? 'Phân tích lại tuần bằng Gemini AI' : 'Tổng kết tuần sâu bằng Gemini AI'}
+                     </button>
+                   </div>`
+                : ''
+            }
+          `
+          : `<div class="small-muted">Chưa có dữ liệu tập luyện nào trong tuần ${esc(report.weekRange)}. Hoàn thành các buổi trong tuần để AI tổng kết vào Chủ nhật.</div>`
+      }
+    </section>
+  `;
 }
 
 function renderSessionMediaCard(dateStr, plan, workoutRec, dayStats) {
@@ -1096,6 +1381,11 @@ function renderExerciseCard(dateStr, plan, workoutRec, ex) {
   // Badges trạng thái
   const statusBadges = [];
   if (ex.inputType === 'cardio_choice') {
+    if (ex.isFixedCardio) {
+      statusBadges.push(`<span class="badge badge-gold">Cố định T3 & T5</span>`);
+    } else if (ex.isOptionalCardio) {
+      statusBadges.push(`<span class="badge badge-blue">Cardio thêm</span>`);
+    }
     if (meta.isSingleDuration) {
       statusBadges.push(`<span class="badge badge-accent">${targetSets > 1 ? `${targetSets} set · ` : ''}Tính thời gian (phút)</span>`);
     } else {
@@ -1236,6 +1526,8 @@ function renderExerciseCard(dateStr, plan, workoutRec, ex) {
     `;
   }
 
+  const illustrationHtml = renderExerciseIllustration(ex.id, activeChoice ? activeChoice.id : null);
+
   return `
     <article class="card exercise-card ${isCompleted ? 'is-completed' : ''} ${exState.painSkipped ? 'is-pain-skipped' : ''}" data-exercise-id="${esc(ex.id)}">
       <div class="ex-top">
@@ -1243,12 +1535,18 @@ function renderExerciseCard(dateStr, plan, workoutRec, ex) {
           <h3 class="ex-name">${esc(ex.name)}</h3>
           <div class="ex-badges">${statusBadges.join('')}</div>
         </div>
+        ${
+          ex.isOptionalCardio
+            ? `<button type="button" class="mini-btn" data-action="remove-extra-cardio" title="Bỏ phần cardio bổ sung hôm nay">Bỏ cardio</button>`
+            : ''
+        }
       </div>
 
       ${choiceHtml}
 
       <details class="technique-details">
-        <summary>Hướng dẫn kỹ thuật ngắn</summary>
+        <summary>Hướng dẫn kỹ thuật & hình minh họa</summary>
+        ${illustrationHtml}
         <p class="technique-text">${esc(techniqueText)}</p>
       </details>
 
@@ -1276,8 +1574,9 @@ function renderExerciseCard(dateStr, plan, workoutRec, ex) {
   `;
 }
 
-function bindTodayEvents(container, dateStr, plan) {
+function bindTodayEvents(container, dateStr, plan, activeExercises) {
   const workoutRec = getOrInitWorkoutRecord(dateStr, plan);
+  const findEx = (exId) => activeExercises.find((e) => e.id === exId);
 
   // Quick daily weight save
   const btnWeight = container.querySelector('#btnSaveQuickWeight');
@@ -1302,7 +1601,7 @@ function bindTodayEvents(container, dateStr, plan) {
       const exId = inp.dataset.ex;
       const setIdx = Number(inp.dataset.set);
       const field = inp.dataset.field;
-      const ex = plan.exercises.find((e) => e.id === exId);
+      const ex = findEx(exId);
       const exState = workoutRec.exercises[exId];
       if (!ex || !exState || !exState.sets[setIdx]) return;
       exState.sets[setIdx][field] = inp.value;
@@ -1327,7 +1626,7 @@ function bindTodayEvents(container, dateStr, plan) {
 
     inp.addEventListener('change', () => {
       const exId = inp.dataset.ex;
-      const ex = plan.exercises.find((e) => e.id === exId);
+      const ex = findEx(exId);
       const exState = workoutRec.exercises[exId];
       if (ex && exState && hasReachedMaxRepsAllSets(ex, exState)) {
         renderTodayView();
@@ -1383,10 +1682,42 @@ function bindTodayEvents(container, dateStr, plan) {
       return;
     }
 
+    if (action === 'add-extra-cardio') {
+      if (plan.hasFixedCardio) return;
+      workoutRec.extraCardioAdded = true;
+      await saveWorkoutNow(dateStr);
+      showToast('Đã thêm Cardio (Nhảy dây / Chạy bộ) cho hôm nay.', 'success', 2400);
+      renderTodayView();
+      return;
+    }
+
+    if (action === 'remove-extra-cardio') {
+      if (plan.hasFixedCardio) return;
+      const es = workoutRec.exercises && workoutRec.exercises['cardio-interval'];
+      const hasAnyProgress = es && (es.sets || []).some((s) => s.done || s.reps);
+      if (hasAnyProgress && !confirm('Bỏ bài Cardio bổ sung của hôm nay?')) return;
+      workoutRec.extraCardioAdded = false;
+      if (workoutRec.exercises) delete workoutRec.exercises['cardio-interval'];
+      await saveWorkoutNow(dateStr);
+      showToast('Đã bỏ Cardio bổ sung hôm nay.', 'info', 2200);
+      renderTodayView();
+      return;
+    }
+
+    if (action === 'run-gemini-daily') {
+      await handleRunGeminiDaily(btn.dataset.date || dateStr);
+      return;
+    }
+
+    if (action === 'run-gemini-weekly') {
+      await handleRunGeminiWeekly(btn.dataset.date || dateStr);
+      return;
+    }
+
     if (action === 'choose-cardio') {
       const exId = btn.dataset.ex;
       const choiceId = btn.dataset.choice;
-      const ex = plan.exercises.find((e) => e.id === exId);
+      const ex = findEx(exId);
       const exState = workoutRec.exercises[exId];
       if (!ex || !exState || exState.cardioChoice === choiceId) return;
 
@@ -1428,7 +1759,7 @@ function bindTodayEvents(container, dateStr, plan) {
 
     if (action === 'add-set') {
       const exId = btn.dataset.ex;
-      const ex = plan.exercises.find((e) => e.id === exId);
+      const ex = findEx(exId);
       const exState = workoutRec.exercises[exId];
       if (!ex || !exState) return;
       const meta = getExerciseRuntimeMeta(ex, exState);
@@ -1450,7 +1781,7 @@ function bindTodayEvents(container, dateStr, plan) {
 
     if (action === 'remove-set') {
       const exId = btn.dataset.ex;
-      const ex = plan.exercises.find((e) => e.id === exId);
+      const ex = findEx(exId);
       const exState = workoutRec.exercises[exId];
       if (!ex || !exState) return;
       const meta = getExerciseRuntimeMeta(ex, exState);
@@ -1469,7 +1800,7 @@ function bindTodayEvents(container, dateStr, plan) {
     if (action === 'toggle-set') {
       const exId = btn.dataset.ex;
       const setIdx = Number(btn.dataset.set);
-      const ex = plan.exercises.find((e) => e.id === exId);
+      const ex = findEx(exId);
       const exState = workoutRec.exercises[exId];
       if (!ex || !exState || !exState.sets[setIdx]) return;
 
@@ -1538,7 +1869,7 @@ function bindTodayEvents(container, dateStr, plan) {
 
     if (action === 'mark-pain') {
       const exId = btn.dataset.ex;
-      const ex = plan.exercises.find((e) => e.id === exId);
+      const ex = findEx(exId);
       if (ex) openPainSkipModal(dateStr, ex);
       return;
     }
@@ -2305,7 +2636,11 @@ function renderProgressView() {
           })
           .join('');
 
+  const weeklyAiCardHtml = renderWeeklyAiCoachCard(state.weeklyAiRefDate || todayStr, true);
+
   container.innerHTML = `
+    ${weeklyAiCardHtml}
+
     <div class="card">
       <div class="card-header">
         <div>
@@ -2510,7 +2845,12 @@ function bindProgressEvents(container) {
     if (!el) return;
     const action = el.dataset.action;
 
-    if (action === 'open-assess-date') {
+    if (action === 'shift-ai-week') {
+      state.weeklyAiRefDate = addDays(state.weeklyAiRefDate || state.today, Number(el.dataset.delta));
+      renderProgressView();
+    } else if (action === 'run-gemini-weekly') {
+      await handleRunGeminiWeekly(el.dataset.date || state.weeklyAiRefDate || state.today);
+    } else if (action === 'open-assess-date') {
       openAssessmentModal(el.dataset.date);
     } else if (action === 'edit-assess') {
       const a = state.assessments.find((x) => x.id === el.dataset.id);
@@ -2861,17 +3201,25 @@ function renderScheduleView() {
           ${day.exercises
             .map((ex) => {
               const target = ex.inputType === 'cardio_choice'
-                ? 'Nhảy dây (2+ set đếm reps) / Chạy bộ (phút)'
+                ? 'Nhảy dây (2+ set) / Chạy bộ (phút)'
                 : ex.inputType === 'duration'
                   ? `${ex.minReps}–${ex.maxReps} ${ex.unit}`
                   : `${ex.baseSets}×${ex.minReps === ex.maxReps ? ex.minReps : `${ex.minReps}–${ex.maxReps}`}${ex.perSide ? ` ${ex.unit}` : ''}`;
+              const illusPreview =
+                ex.inputType === 'cardio_choice'
+                  ? `${renderExerciseIllustration('cardio-interval', 'jump-rope')}${renderExerciseIllustration('cardio-interval', 'run-walk')}`
+                  : renderExerciseIllustration(ex.id);
               return `
-                <div class="list-row" style="flex-direction:column;align-items:stretch;gap:4px;">
-                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                    <strong>${esc(ex.name)}</strong>
-                    <span class="badge">${esc(target)} · ${ex.restSec}s</span>
+                <div class="list-row" style="flex-direction:column;align-items:stretch;gap:6px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <strong>${esc(ex.name)}${ex.isFixedCardio ? ' <span class="badge badge-gold" style="margin-left:4px;">Cố định T3 & T5</span>' : ''}</strong>
+                    <span class="badge">${esc(target)}${ex.restSec > 0 ? ` · ${ex.restSec}s` : ''}</span>
                   </div>
                   <div class="small-muted">${esc(ex.technique)}</div>
+                  <details class="technique-details">
+                    <summary>Xem hình minh họa kỹ thuật</summary>
+                    ${illusPreview}
+                  </details>
                 </div>
               `;
             })
@@ -2897,6 +3245,7 @@ function renderScheduleView() {
         <li>Dừng cách thất bại khoảng <strong>2 reps (RIR ~2)</strong>; đạt reps tối đa mọi set thì tăng độ khó.</li>
         <li>Thời gian nghỉ tự động: Push-up / Squat / RDL <strong>150s</strong>; Lateral raise / Curl / Pull-apart <strong>75s</strong>; bài khác <strong>90s</strong>.</li>
         <li>Có cảm giác <strong>đau/khó chịu</strong>: bấm bỏ qua bài đó và ghi chú (không tính là thất bại).</li>
+        <li><strong>Cardio (Nhảy dây / Chạy bộ)</strong> cố định vào <strong>Thứ 3 & Thứ 5</strong> (không xóa được); các ngày khác có thể bấm <em>+ Thêm Cardio</em> nếu muốn.</li>
         <li><strong>Bỏ lỡ buổi thì không dồn bù</strong> — ngày mai tiếp tục đúng lịch.</li>
       </ul>
     </div>
@@ -2952,6 +3301,20 @@ function renderSettingsView() {
           <input type="time" id="inputReminderTime" class="field-input" value="${esc(state.settings.reminderTime)}" />
         </div>
         <button type="button" class="btn btn-primary" style="margin-top:18px;" id="btnDownloadIcs">${ICONS.download} Xuất .ics</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header" style="margin-bottom:6px;">
+        <h2 class="card-title">AI Coach (Đánh giá ngày & Chủ nhật)</h2>
+        <span class="badge ${state.settings.geminiApiKey ? 'badge-green' : ''}">${state.settings.geminiApiKey ? 'Offline + Gemini' : 'Offline sẵn có'}</span>
+      </div>
+      <p class="muted" style="margin:0 0 10px;">
+        App có sẵn bộ <strong>AI Coach chạy offline</strong> tự đánh giá reps, mức tải, cardio mỗi ngày và tổng kết cả tuần vào Chủ nhật. Nếu muốn phân tích sâu hơn bằng Google Gemini, bạn có thể nhập API Key bên dưới (tùy chọn, chỉ lưu trên máy bạn).
+      </p>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <input type="password" id="inputGeminiKey" class="field-input" placeholder="Dán Gemini API Key (không bắt buộc)..." value="${esc(state.settings.geminiApiKey)}" style="flex:1;" autocomplete="off" />
+        <button type="button" class="btn btn-secondary btn-sm" id="btnSaveGeminiKey">Lưu</button>
       </div>
     </div>
 
@@ -3072,6 +3435,14 @@ function renderSettingsView() {
     await setSetting('reminderTime', t);
     downloadWorkoutIcs(t);
     showToast(`Đã tạo file lịch nhắc lúc ${t} (.ics)!`, 'success');
+  });
+
+  container.querySelector('#btnSaveGeminiKey').addEventListener('click', async () => {
+    const key = (container.querySelector('#inputGeminiKey').value || '').trim();
+    state.settings.geminiApiKey = key;
+    await setSetting('geminiApiKey', key);
+    showToast(key ? 'Đã lưu Gemini API Key cục bộ trên máy.' : 'Đã xóa Gemini API Key (dùng AI Offline mặc định).', 'success');
+    renderSettingsView();
   });
 
   container.querySelector('#btnExportZip').addEventListener('click', handleExportZip);
@@ -3210,6 +3581,84 @@ function renderSettingsView() {
     showToast('Đã xóa toàn bộ tiến độ và dữ liệu trên máy.', 'warn');
     renderActiveView();
   });
+}
+
+// ============================================================================
+// Optional Gemini AI Deep Analysis Handlers
+// ============================================================================
+async function handleRunGeminiDaily(dateStr) {
+  const plan = getWorkoutPlanForDate(dateStr);
+  const rec = getOrInitWorkoutRecord(dateStr, plan);
+  const activeExercises = getActiveExercisesForDay(plan, rec);
+  const analysis = analyzeDailyWorkout({
+    dateStr,
+    plan,
+    activeExercises,
+    workoutRec: rec,
+    allWorkoutsMap: state.workoutsByDate,
+    getRuntimeMeta: getExerciseRuntimeMeta,
+  });
+
+  if (!analysis.hasData || !analysis.promptContext) {
+    showToast('Cần tick ít nhất 1 set để AI phân tích buổi tập.', 'warn');
+    return;
+  }
+
+  const cacheKey = `daily_${dateStr}`;
+  state.aiLoadingKey = cacheKey;
+  renderActiveView();
+  try {
+    const text = await requestGeminiCoach({
+      apiKey: state.settings.geminiApiKey,
+      mode: 'daily',
+      promptContext: analysis.promptContext,
+    });
+    state.settings.aiFeedbackCache[cacheKey] = text;
+    await setSetting('aiFeedbackCache', state.settings.aiFeedbackCache);
+    showToast('Đã nhận phân tích từ Gemini AI.', 'success');
+  } catch (err) {
+    showToast(err.message || 'Không gọi được Gemini AI.', 'error', 4500);
+  } finally {
+    state.aiLoadingKey = null;
+    renderActiveView();
+  }
+}
+
+async function handleRunGeminiWeekly(refDateStr) {
+  const report = analyzeWeeklyProgress({
+    referenceDateStr: refDateStr,
+    allWorkoutsMap: state.workoutsByDate,
+    weightsByDate: state.weightsByDate,
+    assessments: state.assessments,
+    getWorkoutPlanForDate,
+    getActiveExercises: getActiveExercisesForDay,
+    getRuntimeMeta: getExerciseRuntimeMeta,
+  });
+
+  if (!report.hasData) {
+    showToast('Tuần này chưa có dữ liệu để AI tổng kết.', 'warn');
+    return;
+  }
+
+  const mondayKey = getMondayOfWeek(refDateStr);
+  const cacheKey = `weekly_${mondayKey}`;
+  state.aiLoadingKey = cacheKey;
+  renderActiveView();
+  try {
+    const text = await requestGeminiCoach({
+      apiKey: state.settings.geminiApiKey,
+      mode: 'weekly',
+      promptContext: report.promptContext,
+    });
+    state.settings.aiFeedbackCache[cacheKey] = text;
+    await setSetting('aiFeedbackCache', state.settings.aiFeedbackCache);
+    showToast('Đã nhận tổng kết tuần từ Gemini AI.', 'success');
+  } catch (err) {
+    showToast(err.message || 'Không gọi được Gemini AI.', 'error', 4500);
+  } finally {
+    state.aiLoadingKey = null;
+    renderActiveView();
+  }
 }
 
 // ============================================================================

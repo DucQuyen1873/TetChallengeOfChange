@@ -1708,3 +1708,181 @@ button {
   background: var(--border);
   margin: 4px 0;
 }
+
+/* ==========================================================================
+   Exercise Technical Illustrations (SVG 2-Phase Diagrams)
+   ========================================================================== */
+.ex-illus-wrap {
+  margin-top: 8px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  padding: 8px;
+}
+
+.ex-illus-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.illus-box {
+  fill: var(--bg-input);
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.illus-floor {
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.illus-label {
+  fill: var(--text-secondary);
+  font-size: 9.5px;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+}
+
+.ex-illus-cue {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+/* ==========================================================================
+   AI Coach Daily & Sunday Weekly Review Cards
+   ========================================================================== */
+.ai-card {
+  border-left: 3px solid var(--accent);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ai-card.ai-weekly {
+  border-left-color: var(--gold-bright);
+  background:
+    linear-gradient(180deg, var(--gold-soft) 0%, transparent 72px),
+    var(--bg-card);
+}
+
+.ai-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ai-score-box {
+  min-width: 58px;
+  padding: 5px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.ai-score-num {
+  font-size: 18px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--accent);
+}
+
+.ai-score-max {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.ai-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.ai-metrics-grid.cols-4 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+@media (min-width: 440px) {
+  .ai-metrics-grid.cols-4 {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.ai-metric {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 7px 8px;
+}
+
+.ai-metric-val {
+  font-size: 14.5px;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.ai-metric-lbl {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  margin-top: 1px;
+}
+
+.ai-section-title {
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.ai-list {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 12.8px;
+  color: var(--text-primary);
+  line-height: 1.48;
+}
+
+.ai-list li {
+  margin-bottom: 4px;
+}
+
+.ai-list.ai-list-warn li::marker {
+  color: var(--amber);
+}
+
+.ai-list.ai-list-good li::marker {
+  color: var(--green);
+}
+
+.ai-gemini-box {
+  background: var(--bg-input);
+  border: 1px solid var(--border-strong);
+  border-left: 2px solid var(--gold-bright);
+  border-radius: var(--radius-sm);
+  padding: 10px 11px;
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+/* Optional Cardio Banner Card */
+.optional-cardio-card {
+  border-style: dashed;
+  border-color: var(--border-strong);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}

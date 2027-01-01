@@ -220,6 +220,8 @@ export function getWorkoutPlanForDate(dateStr) {
     };
   });
 
+  const hasFixedCardio = exercises.some((ex) => ex.isFixedCardio);
+
   return {
     dateStr,
     phase,
@@ -231,6 +233,7 @@ export function getWorkoutPlanForDate(dateStr) {
     isStrength: baseDay.isStrength,
     showWarmup: baseDay.isStrength,
     showNoDiamondNote: Boolean(baseDay.hasUpperPush && isNoDiamondWindow(dateStr)),
+    hasFixedCardio,
     exercises,
   };
 }
