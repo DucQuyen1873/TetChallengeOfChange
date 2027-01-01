@@ -950,6 +950,11 @@ button {
   align-items: center;
 }
 
+.sets-header.run-grid,
+.set-row.run-grid {
+  grid-template-columns: 40px 1fr 1fr;
+}
+
 .set-check-btn {
   width: 38px;
   height: 38px;
@@ -1885,4 +1890,343 @@ button {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+}
+
+/* ==========================================================================
+   Jump Rope Camera Counter (MediaPipe Pose Lite) Overlay
+   ========================================================================== */
+.jc-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 75;
+  background: #0a0a0c;
+  color: #f2eee6;
+  display: flex;
+  justify-content: center;
+  overflow-y: auto;
+}
+
+.jc-shell {
+  width: 100%;
+  max-width: 560px;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-page);
+  color: var(--text-primary);
+}
+
+.jc-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: calc(10px + var(--safe-top)) 12px 10px;
+  background: #141212;
+  color: #f4efe6;
+  border-bottom: 1px solid #2b2523;
+}
+
+.jc-topbar-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+}
+
+.jc-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.jc-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.jc-chip-btn {
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.07);
+  color: #f4efe6;
+  border-radius: 5px;
+  padding: 5px 8px;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.jc-chip-btn.is-on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.jc-close-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f4efe6;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+
+.jc-body {
+  padding: 12px 12px calc(24px + var(--safe-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.jc-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: 44dvh;
+  background: #0d0d10;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.jc-video,
+.jc-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.jc-stage.is-mirror .jc-video,
+.jc-stage.is-mirror .jc-overlay {
+  transform: scaleX(-1);
+}
+
+.jc-guide {
+  position: absolute;
+  inset: 0;
+  padding: 12px;
+  pointer-events: none;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+}
+
+.jc-guide-frame {
+  width: 62%;
+  border: 1.5px dashed rgba(212, 161, 62, 0.72);
+  border-radius: 8px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 6px;
+}
+
+.jc-guide-tag {
+  background: rgba(10, 10, 12, 0.78);
+  color: #f4efe6;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 4px;
+  text-align: center;
+}
+
+.jc-countdown {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 10, 12, 0.55);
+  display: grid;
+  place-items: center;
+  font-size: 88px;
+  font-weight: 900;
+  color: var(--gold-bright);
+  font-variant-numeric: tabular-nums;
+}
+
+.jc-stage-status {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  background: rgba(10, 10, 12, 0.84);
+  color: #f4efe6;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  text-align: center;
+}
+
+.jc-alert {
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  font-weight: 700;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--amber);
+  background: var(--bg-card);
+}
+
+.jc-alert-error {
+  border-left-color: var(--accent);
+  color: var(--accent);
+}
+
+.jc-stats-card,
+.jc-prefs-card,
+.jc-finish-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+}
+
+.jc-finish-card {
+  border-left: 3px solid var(--green);
+}
+
+.jc-count-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.jc-micro-lbl {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.jc-big-count {
+  font-size: 64px;
+  font-weight: 900;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  margin-top: 2px;
+}
+
+.jc-big-count.jc-pop {
+  color: var(--accent);
+  transform: scale(1.06);
+  transition: transform 0.1s ease, color 0.12s ease;
+}
+
+.jc-sub-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.jc-sub-box {
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  min-width: 82px;
+  text-align: center;
+}
+
+.jc-sub-val {
+  font-size: 18px;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+
+.jc-goal-bar-wrap {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.jc-goal-bar-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.jc-controls-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+}
+
+.jc-debug-panel {
+  background: #141212;
+  color: #f2eee6;
+  border: 1px solid #2f2a28;
+  border-radius: var(--radius-md);
+  padding: 10px;
+}
+
+.jc-debug-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: var(--gold-bright);
+  margin-bottom: 6px;
+}
+
+.jc-chart {
+  width: 100%;
+  height: 108px;
+  display: block;
+  border-radius: 6px;
+  border: 1px solid #292930;
+}
+
+.jc-debug-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+  font-size: 10.5px;
+  color: #c2bab0;
+}
+
+.jc-debug-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.jc-debug-legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  display: inline-block;
+}
+
+.jc-prefs-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+}
+
+.jc-pref-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }

@@ -20,13 +20,21 @@ function parseNum(v) {
   return Number.isFinite(n) ? n : NaN;
 }
 
-function sumValidNums(sets) {
+function sumValidNums(sets, field = 'reps') {
   let total = 0;
   for (const s of sets) {
-    const n = parseNum(s.reps);
+    const n = parseNum(s[field]);
     if (Number.isFinite(n) && n > 0) total += n;
   }
-  return Number.isInteger(total) ? total : Number(total.toFixed(1));
+  return Number.isInteger(total) ? total : Number(total.toFixed(2));
+}
+
+export function formatPace(mins, km) {
+  if (!Number.isFinite(mins) || !Number.isFinite(km) || mins <= 0 || km <= 0) return '';
+  const totalSec = Math.round((mins / km) * 60);
+  const pMin = Math.floor(totalSec / 60);
+  const pSec = totalSec % 60;
+  return `${pMin}:${String(pSec).padStart(2, '0')}/km`;
 }
 
 function findPrevLoggedExercise(allWorkoutsMap, exerciseId, beforeDateStr, cardioChoice = null) {
@@ -74,6 +82,7 @@ export function analyzeDailyWorkout({
   let totalStrengthReps = 0;
   let totalJumpReps = 0;
   let totalRunMins = 0;
+  let totalRunKm = 0;
   let extraSetsAdded = 0;
 
   const highlights = [];
@@ -116,22 +125,67 @@ export function analyzeDailyWorkout({
     if (ex.inputType === 'cardio_choice') {
       const prev = findPrevLoggedExercise(allWorkoutsMap, ex.id, dateStr, es.cardioChoice);
       if (meta.isDurationSum) {
-        const mins = sumValidNums(doneSets);
+        const mins = sumValidNums(doneSets, 'reps');
+        const km = sumValidNums(doneSets, 'km');
         totalRunMins += mins;
-        const prevMins = prev ? sumValidNums(prev.sets) : 0;
-        if (mins > 0) {
-          if (prevMins > 0 && mins > prevMins) {
-            highlights.push(`Chạy bộ đạt ${mins} phút (+${mins - prevMins} phút so với ${formatShortVN(prev.date)}).`);
-          } else if (prevMins > 0 && mins < prevMins) {
-            improvements.push(`Chạy bộ đạt ${mins} phút (ít hơn ${prevMins - mins} phút so với lần trước ${formatShortVN(prev.date)}).`);
+        totalRunKm = Number((totalRunKm + km).toFixed(2));
+        const paceStr = formatPace(mins, km);
+        const paceMinPerKm = mins > 0 && km > 0 ? mins / km : null;
+
+        const prevMins = prev ? sumValidNums(prev.sets, 'reps') : 0;
+        const prevKm = prev ? sumValidNums(prev.sets, 'km') : 0;
+        const prevPace = prevMins > 0 && prevKm > 0 ? prevMins / prevKm : null;
+
+        if (mins > 0 || km > 0) {
+          const statDesc = [
+            mins > 0 ? `${mins} phút` : '',
+            km > 0 ? `${km} km` : '',
+            paceStr ? `pace ${paceStr}` : '',
+          ].filter(Boolean).join(' · ');
+
+          if (prevKm > 0 && km > prevKm) {
+            const diffKm = Number((km - prevKm).toFixed(2));
+            highlights.push(`Chạy bộ: ${statDesc} (+${diffKm} km so với ${formatShortVN(prev.date)}).`);
+          } else if (prevMins > 0 && km === 0 && mins > prevMins) {
+            highlights.push(`Chạy bộ: ${statDesc} (+${mins - prevMins} phút so với ${formatShortVN(prev.date)}).`);
           } else {
-            highlights.push(`Hoàn thành Chạy bộ ${mins} phút${doneSets.length > 1 ? ` (${doneSets.length} lượt)` : ''}.`);
+            highlights.push(`Hoàn thành Chạy bộ: ${statDesc}${doneSets.length > 1 ? ` (${doneSets.length} lượt)` : ''}.`);
           }
-          if (mins < 15) {
-            nextAdvice.push('Chạy bộ hôm nay hơi ngắn (< 15 phút); buổi sau thử tăng thêm 3–5 phút ở nhịp thở đều.');
+
+          if (paceMinPerKm && prevPace) {
+            const diffSec = Math.round((prevPace - paceMinPerKm) * 60);
+            if (diffSec >= 10) {
+              highlights.push(`Tốc độ chạy cải thiện: nhanh hơn ${diffSec}s/km so với lần trước (${formatShortVN(prev.date)}).`);
+            } else if (diffSec <= -25) {
+              improvements.push(`Pace hôm nay chậm hơn ${Math.abs(diffSec)}s/km so với lần trước — kiểm tra mệt mỏi chân hoặc giấc ngủ.`);
+            }
+          }
+
+          if (paceMinPerKm) {
+            if (paceMinPerKm < 5.5) {
+              nextAdvice.push(`Pace ${paceStr} khá nhanh (cường độ cao) — nhớ đi bộ thả lỏng 5 phút và giãn kỹ bắp chân, đùi sau để không ảnh hưởng buổi chân.`);
+            } else if (paceMinPerKm >= 5.5 && paceMinPerKm <= 8.5 && (mins >= 25 || km >= 4)) {
+              highlights.push(`Nhịp chạy aerobic (${paceStr}) rất hợp lý để đốt mỡ và xây nền sức bền mà vẫn hồi phục tốt cho buổi Calis.`);
+            } else if (paceMinPerKm > 8.5 && km > 0) {
+              nextAdvice.push(`Nhịp chạy nhẹ nhàng (${paceStr}) rất an toàn cho khớp; khi thở êm hơn có thể tăng nhẹ guồng chân thêm 10–15s/km.`);
+            }
+          }
+
+          if (km >= 5 || mins >= 40) {
+            nextAdvice.push(`Quãng đường chạy khá dài (${km > 0 ? `${km} km` : `${mins} phút`}) — nhớ bù đủ nước, điện giải và ưu tiên ngủ đủ giấc tối nay.`);
+          } else if (mins > 0 && mins < 15 && km < 2) {
+            nextAdvice.push('Thời lượng chạy hơi ngắn (< 15 phút); buổi tới thử kéo dài thêm 3–5 phút ở nhịp thở đều.');
+          } else if (mins > 0 && km === 0) {
+            improvements.push('Chưa nhập quãng đường (km) cho bài Chạy bộ — thêm số km để AI tính pace và đánh giá tốc độ chính xác hơn.');
           }
         }
-        exerciseSummaries.push({ name: 'Chạy bộ', sets: doneSets.length, totalMins: mins, load: loadText });
+        exerciseSummaries.push({
+          name: 'Chạy bộ',
+          sets: doneSets.length,
+          totalMins: mins,
+          totalKm: km,
+          pacePerKm: paceStr || null,
+        });
       } else {
         const reps = sumValidNums(doneSets);
         totalJumpReps += reps;
@@ -234,6 +288,7 @@ export function analyzeDailyWorkout({
         totalStrengthReps: 0,
         totalJumpReps: 0,
         totalRunMins: 0,
+        totalRunKm: 0,
       },
       highlights: [],
       improvements: [],
@@ -278,6 +333,7 @@ export function analyzeDailyWorkout({
       totalStrengthReps,
       totalJumpReps,
       totalRunMins,
+      totalRunKm,
     },
     highlights: highlights.slice(0, 5),
     improvements: improvements.slice(0, 4),
@@ -292,6 +348,7 @@ export function analyzeDailyWorkout({
       totalStrengthReps,
       totalJumpReps,
       totalRunMins,
+      totalRunKm,
       exercises: exerciseSummaries,
     },
   };
@@ -329,6 +386,8 @@ export function analyzeWeeklyProgress({
     let totalStrengthReps = 0;
     let totalJumpReps = 0;
     let totalRunMins = 0;
+    let totalRunKm = 0;
+    let pureRunMinsForPace = 0;
     const painLogs = [];
     const maxHitExercises = new Set();
     const liftTotals = new Map(); // exerciseName -> totalReps
@@ -364,8 +423,15 @@ export function analyzeWeeklyProgress({
 
         if (ex.inputType === 'cardio_choice') {
           if (ex.isFixedCardio && exDone) fixedCardioDone += 1;
-          if (meta.isDurationSum) totalRunMins += sumValidNums(doneSets);
-          else totalJumpReps += sumValidNums(doneSets);
+          if (meta.isDurationSum) {
+            const m = sumValidNums(doneSets, 'reps');
+            const k = sumValidNums(doneSets, 'km');
+            totalRunMins += m;
+            totalRunKm = Number((totalRunKm + k).toFixed(2));
+            if (m > 0 && k > 0) pureRunMinsForPace += m;
+          } else {
+            totalJumpReps += sumValidNums(doneSets, 'reps');
+          }
         } else if (meta.isSingleDuration) {
           if (ex.id.includes('walk')) totalRunMins += sumValidNums(doneSets);
         } else if (doneSets.length > 0) {
@@ -404,6 +470,8 @@ export function analyzeWeeklyProgress({
       totalStrengthReps,
       totalJumpReps,
       totalRunMins,
+      totalRunKm,
+      avgRunPace: formatPace(pureRunMinsForPace, totalRunKm),
       painLogs,
       maxHitExercises: Array.from(maxHitExercises),
       liftTotals,
@@ -442,11 +510,18 @@ export function analyzeWeeklyProgress({
     improvements.push(`Khối lượng reps tuần này giảm so với tuần trước (${prev.totalStrengthReps} → ${cur.totalStrengthReps}) — kiểm tra giấc ngủ và phục hồi.`);
   }
 
-  if (cur.totalJumpReps > 0 || cur.totalRunMins > 0) {
+  if (cur.totalJumpReps > 0 || cur.totalRunMins > 0 || cur.totalRunKm > 0) {
     const cardioParts = [];
     if (cur.totalJumpReps > 0) cardioParts.push(`${cur.totalJumpReps} reps nhảy dây`);
-    if (cur.totalRunMins > 0) cardioParts.push(`${cur.totalRunMins} phút chạy/đi bộ`);
+    if (cur.totalRunKm > 0) {
+      cardioParts.push(`${cur.totalRunKm} km (${cur.totalRunMins} phút${cur.avgRunPace ? `, pace TB ${cur.avgRunPace}` : ''})`);
+    } else if (cur.totalRunMins > 0) {
+      cardioParts.push(`${cur.totalRunMins} phút chạy/đi bộ`);
+    }
     highlights.push(`Tổng Cardio cả tuần: ${cardioParts.join(' · ')}.`);
+    if (prev.totalRunKm > 0 && cur.totalRunKm > prev.totalRunKm) {
+      highlights.push(`Quãng đường chạy tăng +${Number((cur.totalRunKm - prev.totalRunKm).toFixed(2))} km so với tuần trước (${prev.totalRunKm} → ${cur.totalRunKm} km).`);
+    }
   }
 
   if (cur.maxHitExercises.length > 0) {
@@ -521,6 +596,8 @@ export function analyzeWeeklyProgress({
       totalStrengthReps: cur.totalStrengthReps,
       totalJumpReps: cur.totalJumpReps,
       totalRunMins: cur.totalRunMins,
+      totalRunKm: cur.totalRunKm,
+      avgRunPace: cur.avgRunPace,
       avgWeight: cur.avgWeight,
     },
     highlights: highlights.slice(0, 6),
@@ -538,6 +615,8 @@ export function analyzeWeeklyProgress({
       prevWeekStrengthReps: prev.totalStrengthReps,
       totalJumpReps: cur.totalJumpReps,
       totalRunMins: cur.totalRunMins,
+      totalRunKm: cur.totalRunKm,
+      avgRunPace: cur.avgRunPace || null,
       avgWeightKg: cur.avgWeight,
       prevAvgWeightKg: prev.avgWeight,
       maxHitExercises: cur.maxHitExercises,

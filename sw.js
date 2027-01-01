@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tet-gym-2027-v10';
+const CACHE_NAME = 'tet-gym-2027-v12';
 
 const APP_SHELL_ASSETS = [
   './',
@@ -15,6 +15,7 @@ const APP_SHELL_ASSETS = [
   './js/timer.js',
   './js/illustrations.js',
   './js/ai-coach.js',
+  './js/jump-camera.js',
   './js/app.js',
   './icons/icon-192.png',
   './icons/icon-512.png',

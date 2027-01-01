@@ -67,7 +67,7 @@ import { downloadWorkoutIcs } from './ics.js';
 import { renderLineChartSVG } from './charts.js';
 import { WorkoutTimer } from './timer.js';
 import { renderExerciseIllustration } from './illustrations.js';
-import { analyzeDailyWorkout, analyzeWeeklyProgress, requestGeminiCoach } from './ai-coach.js';
+import { analyzeDailyWorkout, analyzeWeeklyProgress, requestGeminiCoach, formatPace } from './ai-coach.js';
 
 // ============================================================================
 // App State
@@ -375,13 +375,26 @@ function getExerciseRuntimeMeta(exercise, exState) {
   };
 }
 
-function calcTotalReps(sets, count) {
+function calcTotalField(sets, count, field = 'reps') {
   let sum = 0;
   for (let i = 0; i < Math.min(sets.length, count); i++) {
-    const val = parseNumericVal(sets[i].reps);
+    const val = parseNumericVal(sets[i][field]);
     if (Number.isFinite(val) && val > 0) sum += val;
   }
-  return Number.isInteger(sum) ? sum : Number(sum.toFixed(1));
+  return Number.isInteger(sum) ? sum : Number(sum.toFixed(2));
+}
+
+function calcTotalReps(sets, count) {
+  return calcTotalField(sets, count, 'reps');
+}
+
+function formatRunSummaryText(mins, km) {
+  const parts = [];
+  if (mins > 0) parts.push(`${mins} phút`);
+  if (km > 0) parts.push(`${km} km`);
+  const pace = formatPace(mins, km);
+  if (pace) parts.push(`Pace ${pace}`);
+  return parts.length ? parts.join(' · ') : 'Nhập phút & km';
 }
 
 function getOrInitExerciseState(workoutRec, exercise, prevResult) {
@@ -468,14 +481,10 @@ function findPreviousExerciseResult(exerciseId, beforeDateStr) {
     let summary = `${repsArr.join(', ')}${uniqueLoads.length ? ` · ${uniqueLoads.join(' / ')}` : ''}`;
     if (exerciseId === 'cardio-interval') {
       if (exState.cardioChoice === 'run-walk') {
-        const totalMins = calcTotalReps(activeSets, activeSets.length);
-        const minsLabel =
-          activeSets.length > 1 && totalMins > 0
-            ? `${repsArr.join(' + ')} = ${totalMins} phút`
-            : totalMins > 0
-              ? `${totalMins} phút`
-              : 'Hoàn thành';
-        summary = `Chạy bộ: ${minsLabel}${uniqueLoads.length ? ` · ${uniqueLoads.join(' / ')}` : ''}`;
+        const totalMins = calcTotalField(activeSets, activeSets.length, 'reps');
+        const totalKm = calcTotalField(activeSets, activeSets.length, 'km');
+        const runText = formatRunSummaryText(totalMins, totalKm);
+        summary = `Chạy bộ: ${totalMins > 0 || totalKm > 0 ? runText : 'Hoàn thành'}`;
       } else {
         const total = calcTotalReps(activeSets, activeSets.length);
         summary = `Nhảy dây: ${repsArr.join(', ')}${total > 0 ? ` (Tổng ${total} reps)` : ''}`;
@@ -1072,8 +1081,12 @@ function renderDailyAiCoachCard(dateStr, plan, activeExercises, workoutRec) {
   const isLoading = state.aiLoadingKey === cacheKey;
 
   const cardioStr = [];
-  if (analysis.metrics.totalJumpReps > 0) cardioStr.push(`${analysis.metrics.totalJumpReps} reps nhảy`);
-  if (analysis.metrics.totalRunMins > 0) cardioStr.push(`${analysis.metrics.totalRunMins}p chạy`);
+  if (analysis.metrics.totalJumpReps > 0) cardioStr.push(`${analysis.metrics.totalJumpReps} nhảy`);
+  if (analysis.metrics.totalRunKm > 0) {
+    cardioStr.push(`${analysis.metrics.totalRunMins}p · ${analysis.metrics.totalRunKm} km`);
+  } else if (analysis.metrics.totalRunMins > 0) {
+    cardioStr.push(`${analysis.metrics.totalRunMins}p chạy`);
+  }
 
   return `
     <section class="card ai-card" id="dailyAiCoachCard">
@@ -1181,7 +1194,7 @@ function renderWeeklyAiCoachCard(refDateStr, showWeekNav = false) {
   const st = report.summaryStats;
   const cardioSummary = [
     st.totalJumpReps > 0 ? `${st.totalJumpReps} nhảy` : '',
-    st.totalRunMins > 0 ? `${st.totalRunMins}p chạy` : '',
+    st.totalRunKm > 0 ? `${st.totalRunKm}km/${st.totalRunMins}p` : st.totalRunMins > 0 ? `${st.totalRunMins}p chạy` : '',
   ].filter(Boolean).join(' · ') || '0';
 
   return `
@@ -1370,7 +1383,8 @@ function renderExerciseCard(dateStr, plan, workoutRec, ex) {
   exState.completed = isCompleted;
 
   const totalJumpReps = meta.isRepsSum ? calcTotalReps(activeSets, targetSets) : 0;
-  const totalRunMins = meta.isDurationSum ? calcTotalReps(activeSets, targetSets) : 0;
+  const totalRunMins = meta.isDurationSum ? calcTotalField(activeSets, targetSets, 'reps') : 0;
+  const totalRunKm = meta.isDurationSum ? calcTotalField(activeSets, targetSets, 'km') : 0;
 
   const reachedMax = hasReachedMaxRepsAllSets(ex, exState);
   const overloadText =
@@ -1387,7 +1401,7 @@ function renderExerciseCard(dateStr, plan, workoutRec, ex) {
       statusBadges.push(`<span class="badge badge-blue">Cardio thêm</span>`);
     }
     if (meta.isSingleDuration) {
-      statusBadges.push(`<span class="badge badge-accent">${targetSets > 1 ? `${targetSets} set · ` : ''}Tính thời gian (phút)</span>`);
+      statusBadges.push(`<span class="badge badge-accent">${targetSets > 1 ? `${targetSets} set · ` : ''}Phút &amp; Km</span>`);
     } else {
       statusBadges.push(`<span class="badge badge-accent">${targetSets} set · Đếm reps</span>`);
     }
@@ -1449,32 +1463,40 @@ function renderExerciseCard(dateStr, plan, workoutRec, ex) {
     `;
   } else {
     const col1Label = meta.isSingleDuration && targetSets === 1 ? 'Xong' : 'Set';
-    const col2Label = meta.isSingleDuration
+    const col2Label = meta.isDurationSum
       ? 'Thời gian (phút)'
-      : meta.isRepsSum
-        ? 'Số reps nhảy'
-        : ex.perSide
-          ? 'Reps/bên'
-          : 'Reps';
-    const col3Label = meta.isSingleDuration
-      ? 'Ghi chú / Nhịp độ'
-      : meta.isRepsSum
-        ? 'Ghi chú / Loại dây'
-        : 'Mức dây / Tải';
+      : meta.isSingleDuration
+        ? 'Thời gian (phút)'
+        : meta.isRepsSum
+          ? 'Số reps nhảy'
+          : ex.perSide
+            ? 'Reps/bên'
+            : 'Reps';
+    const col3Label = meta.isDurationSum
+      ? 'Quãng đường (km)'
+      : meta.isSingleDuration
+        ? 'Ghi chú / Nhịp độ'
+        : meta.isRepsSum
+          ? 'Ghi chú / Loại dây'
+          : 'Mức dây / Tải';
 
-    const repPlaceholder = meta.isSingleDuration
-      ? (ex.inputType === 'cardio_choice' ? '30' : `${ex.minReps}–${ex.maxReps}`)
-      : meta.isRepsSum
-        ? 'VD: 100'
-        : ex.minReps === ex.maxReps
-          ? String(ex.minReps)
-          : `${ex.minReps}–${ex.maxReps}`;
+    const repPlaceholder = meta.isDurationSum
+      ? 'VD: 44'
+      : meta.isSingleDuration
+        ? `${ex.minReps}–${ex.maxReps}`
+        : meta.isRepsSum
+          ? 'VD: 100'
+          : ex.minReps === ex.maxReps
+            ? String(ex.minReps)
+            : `${ex.minReps}–${ex.maxReps}`;
 
-    const loadPlaceholder = meta.isSingleDuration
-      ? (ex.inputType === 'cardio_choice' ? 'VD: Chạy đều, 5km...' : (ex.defaultLoad || 'Nhịp độ'))
-      : meta.isRepsSum
-        ? 'VD: Dây thường / nhanh'
-        : (ex.defaultLoad || 'Mức dây / balo');
+    const loadPlaceholder = meta.isDurationSum
+      ? 'VD: 6'
+      : meta.isSingleDuration
+        ? (ex.defaultLoad || 'Nhịp độ')
+        : meta.isRepsSum
+          ? 'VD: Dây thường / nhanh'
+          : (ex.defaultLoad || 'Mức dây / balo');
 
     const jumpSummaryHtml = meta.isRepsSum
       ? `<div class="banner ${isCompleted ? 'banner-success' : 'banner-info'}" id="jumpTotalBox-${esc(ex.id)}" style="padding:8px 11px;">
@@ -1482,21 +1504,26 @@ function renderExerciseCard(dateStr, plan, workoutRec, ex) {
              <span style="font-weight:750;font-size:12.5px;">${isCompleted ? `Full ${targetSets}/${targetSets} set — Tổng reps nhảy dây` : `Tổng reps tạm tính (${doneCount}/${targetSets} set)`}</span>
              <strong id="jumpTotalVal-${esc(ex.id)}" style="font-size:16px;font-variant-numeric:tabular-nums;color:${isCompleted ? 'var(--green)' : 'var(--text-primary)'};">${totalJumpReps} reps</strong>
            </div>
-         </div>`
-      : meta.isDurationSum && targetSets > 1
+         </div>
+         <button type="button" class="btn btn-dark btn-sm btn-full" data-action="open-jump-camera" data-ex="${esc(ex.id)}">
+           ${ICONS.camera} Đếm số lần nhảy dây bằng camera
+         </button>`
+      : meta.isDurationSum
         ? `<div class="banner ${isCompleted ? 'banner-success' : 'banner-info'}" id="runTotalBox-${esc(ex.id)}" style="padding:8px 11px;">
-             <div class="banner-body" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-               <span style="font-weight:750;font-size:12.5px;">${isCompleted ? `Hoàn thành ${targetSets}/${targetSets} set — Tổng thời gian chạy` : `Tổng thời gian chạy (${doneCount}/${targetSets} set)`}</span>
-               <strong id="runTotalVal-${esc(ex.id)}" style="font-size:16px;font-variant-numeric:tabular-nums;color:${isCompleted ? 'var(--green)' : 'var(--text-primary)'};">${totalRunMins} phút</strong>
+             <div class="banner-body" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+               <span style="font-weight:750;font-size:12.5px;">${isCompleted ? 'Tổng kết chạy bộ' : 'Chỉ số chạy bộ'}</span>
+               <strong id="runTotalVal-${esc(ex.id)}" style="font-size:14px;font-variant-numeric:tabular-nums;color:${isCompleted ? 'var(--green)' : 'var(--text-primary)'};">${esc(formatRunSummaryText(totalRunMins, totalRunKm))}</strong>
              </div>
            </div>`
         : '';
+
+    const gridClass = meta.isDurationSum ? ' run-grid' : '';
 
     bodyHtml = `
       ${reachedMax ? `<div class="overload-hint">${overloadText}</div>` : ''}
       ${jumpSummaryHtml}
       <div class="sets-list">
-        <div class="sets-header">
+        <div class="sets-header${gridClass}">
           <span>${col1Label}</span>
           <span>${col2Label}</span>
           <span>${col3Label}</span>
@@ -1504,7 +1531,7 @@ function renderExerciseCard(dateStr, plan, workoutRec, ex) {
         ${activeSets
           .map(
             (s, idx) => `
-            <div class="set-row ${s.done ? 'done-row' : ''}">
+            <div class="set-row${gridClass} ${s.done ? 'done-row' : ''}">
               <button type="button" class="set-check-btn ${s.done ? 'checked' : ''}"
                 data-action="toggle-set" data-ex="${esc(ex.id)}" data-set="${idx}"
                 aria-label="Hoàn thành set ${idx + 1}">
@@ -1514,10 +1541,17 @@ function renderExerciseCard(dateStr, plan, workoutRec, ex) {
                 data-field="reps" data-ex="${esc(ex.id)}" data-set="${idx}"
                 placeholder="${esc(repPlaceholder)}"
                 value="${esc(s.reps)}" aria-label="${esc(col2Label)} set ${idx + 1}" />
-              <input type="text" class="field-input"
-                data-field="load" data-ex="${esc(ex.id)}" data-set="${idx}"
-                placeholder="${esc(loadPlaceholder)}"
-                value="${esc(s.load)}" aria-label="${esc(col3Label)} set ${idx + 1}" />
+              ${
+                meta.isDurationSum
+                  ? `<input type="text" inputmode="decimal" class="field-input"
+                      data-field="km" data-ex="${esc(ex.id)}" data-set="${idx}"
+                      placeholder="${esc(loadPlaceholder)}"
+                      value="${esc(s.km ?? '')}" aria-label="Quãng đường km set ${idx + 1}" />`
+                  : `<input type="text" class="field-input"
+                      data-field="load" data-ex="${esc(ex.id)}" data-set="${idx}"
+                      placeholder="${esc(loadPlaceholder)}"
+                      value="${esc(s.load)}" aria-label="${esc(col3Label)} set ${idx + 1}" />`
+              }
             </div>
           `
           )
@@ -1606,10 +1640,10 @@ function bindTodayEvents(container, dateStr, plan, activeExercises) {
       if (!ex || !exState || !exState.sets[setIdx]) return;
       exState.sets[setIdx][field] = inp.value;
 
-      // Cập nhật trực tiếp tổng reps nhảy dây / tổng phút chạy ngay khi đang gõ
-      if (field === 'reps') {
+      // Cập nhật trực tiếp tổng reps nhảy dây / tổng phút & km & pace chạy ngay khi đang gõ
+      if (field === 'reps' || field === 'km') {
         const meta = getExerciseRuntimeMeta(ex, exState);
-        if (meta.isRepsSum) {
+        if (meta.isRepsSum && field === 'reps') {
           const totalEl = container.querySelector(`#jumpTotalVal-${exId}`);
           if (totalEl) {
             totalEl.textContent = `${calcTotalReps(exState.sets, meta.targetSets)} reps`;
@@ -1617,7 +1651,9 @@ function bindTodayEvents(container, dateStr, plan, activeExercises) {
         } else if (meta.isDurationSum) {
           const runEl = container.querySelector(`#runTotalVal-${exId}`);
           if (runEl) {
-            runEl.textContent = `${calcTotalReps(exState.sets, meta.targetSets)} phút`;
+            const mins = calcTotalField(exState.sets, meta.targetSets, 'reps');
+            const km = calcTotalField(exState.sets, meta.targetSets, 'km');
+            runEl.textContent = formatRunSummaryText(mins, km);
           }
         }
       }
@@ -1628,7 +1664,10 @@ function bindTodayEvents(container, dateStr, plan, activeExercises) {
       const exId = inp.dataset.ex;
       const ex = findEx(exId);
       const exState = workoutRec.exercises[exId];
-      if (ex && exState && hasReachedMaxRepsAllSets(ex, exState)) {
+      if (!ex || !exState) return;
+      const meta = getExerciseRuntimeMeta(ex, exState);
+      // Cập nhật lại AI Coach nếu set đã tick và vừa sửa xong phút/km/reps
+      if (hasReachedMaxRepsAllSets(ex, exState) || (meta.isDurationSum && exState.sets.some((s) => s.done))) {
         renderTodayView();
       }
     });
@@ -1679,6 +1718,57 @@ function bindTodayEvents(container, dateStr, plan, activeExercises) {
       await saveWorkoutNow(dateStr);
       if (workoutRec.warmupDone) showToast('Đã xong khởi động 5 phút!', 'success', 2000);
       renderTodayView();
+      return;
+    }
+
+    if (action === 'open-jump-camera') {
+      const exId = btn.dataset.ex;
+      const ex = findEx(exId);
+      const exState = workoutRec.exercises[exId];
+      if (!ex || !exState) return;
+      try {
+        const { openJumpCameraCounter } = await import('./jump-camera.js');
+        openJumpCameraCounter({
+          onToast: showToast,
+          onApplyReps: async (countedReps, info) => {
+            const wasDayDone = getDayCompletionStats(dateStr).status === 'done';
+            const meta = getExerciseRuntimeMeta(ex, exState);
+            let targetIdx = exState.sets.slice(0, meta.targetSets).findIndex((s) => !s.done);
+            if (targetIdx === -1) {
+              // Nếu tất cả set đã tick, tự thêm 1 set mới để ghi lượt vừa đếm
+              exState.customSetCount = meta.targetSets + 1;
+              exState.sets.push({ done: false, reps: '', load: 'Nhảy dây (Camera)' });
+              targetIdx = exState.sets.length - 1;
+            }
+            exState.sets[targetIdx].reps = String(countedReps);
+            exState.sets[targetIdx].done = true;
+            exState.sets[targetIdx].completedAt = Date.now();
+            if (!exState.sets[targetIdx].load || exState.sets[targetIdx].load === 'Nhảy dây') {
+              exState.sets[targetIdx].load = `Camera · ${info.rpm || 0} l/p`;
+            }
+
+            const nextMeta = getExerciseRuntimeMeta(ex, exState);
+            const doneCount = exState.sets.slice(0, nextMeta.targetSets).filter((s) => s.done).length;
+            exState.completed = doneCount >= nextMeta.targetSets && nextMeta.targetSets > 0;
+            exState.completedAt = exState.completed ? Date.now() : null;
+
+            await saveWorkoutNow(dateStr);
+            showToast(`Đã điền ${countedReps} reps vào Set ${targetIdx + 1} Nhảy dây.`, 'success');
+            renderTodayView();
+
+            const isNowDayDone = getDayCompletionStats(dateStr).status === 'done';
+            if (!wasDayDone && isNowDayDone) {
+              const existingDayMedia = getSessionMediaForDate(dateStr);
+              if (existingDayMedia.length === 0 && !workoutRec.mediaSkipped) {
+                openEndOfSessionMediaModal(dateStr, plan, 'session-jump-rope');
+              }
+            }
+          },
+        });
+      } catch (err) {
+        console.error(err);
+        showToast('Không thể mở trình đếm camera. Hãy tải lại trang và thử lại.', 'error');
+      }
       return;
     }
 
